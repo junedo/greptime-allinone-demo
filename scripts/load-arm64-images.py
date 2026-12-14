@@ -111,7 +111,7 @@ def load(key):
     present = subprocess.run([*DOCKER, 'image', 'inspect', '--format', '{{.Os}}/{{.Architecture}}', target],
                              capture_output=True, text=True, timeout=20)
     if present.returncode == 0 and present.stdout.strip() == 'linux/arm64':
-        print(f'{key}: ARM64 镜像已存在', flush=True)
+        print(f'{key}: ARM64 image already present', flush=True)
         return
     registry = Registry(host, repo)
     platform = arm64_descriptor(registry.read_json('/manifests/' + tag))
@@ -120,7 +120,7 @@ def load(key):
         if platform['digest'] != expected['digest']:
             raise ValueError('Official registries disagree on the ARM64 manifest digest')
     manifest = registry.read_json('/manifests/' + platform['digest'], platform)
-    print(f'{key}: 下载并校验 {len(manifest["layers"])} 层', flush=True)
+    print(f'{key}: Downloading and verifying {len(manifest["layers"])} layers', flush=True)
     with tempfile.TemporaryDirectory(prefix='image-', dir=Path(__file__).resolve().parents[1] / '.chart-cache') as tmp:
         directory = Path(tmp)
         config = registry.blob(directory, manifest['config'])
@@ -143,7 +143,7 @@ def load(key):
                                          text=True, timeout=20).strip()
         if result != 'linux/arm64':
             raise ValueError('Imported image is not linux/arm64')
-        print(f'{key}: 已导入并核验 ARM64', flush=True)
+        print(f'{key}: Imported and verified the ARM64 image', flush=True)
 
 
 def main():
@@ -159,7 +159,7 @@ def main():
                 job.result()
             except Exception as exc:
                 failed = True
-                print(f'{key}: 下载或导入失败 ({type(exc).__name__})', file=sys.stderr, flush=True)
+                print(f'{key}: Download or import failed ({type(exc).__name__})', file=sys.stderr, flush=True)
         return int(failed)
 
 

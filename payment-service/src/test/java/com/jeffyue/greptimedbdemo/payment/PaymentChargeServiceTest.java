@@ -42,7 +42,7 @@ class PaymentChargeServiceTest {
     void shouldFailWhenScenarioRequestsPaymentFailure() {
         assertThatThrownBy(() -> service.charge(request("order-2", DemoScenario.PAYMENT_FAIL)))
                 .isInstanceOf(DemoScenarioException.class)
-                .hasMessageContaining("支付服务按场景触发失败");
+                .hasMessageContaining("The demo scenario triggered a payment service failure");
 
         assertThat(meterRegistry.get("demo.payment.requests").tag("scenario", "payment_fail").tag("result", "error").counter().count())
                 .isEqualTo(1.0d);
@@ -52,7 +52,7 @@ class PaymentChargeServiceTest {
     void shouldSucceedOnSecondAttemptWhenScenarioRequestsRetry() {
         assertThatThrownBy(() -> service.charge(request("order-3", DemoScenario.PAYMENT_RETRY)))
                 .isInstanceOf(DemoScenarioException.class)
-                .hasMessageContaining("首次尝试失败");
+                .hasMessageContaining("The first payment attempt failed");
 
         var response = service.charge(request("order-3", DemoScenario.PAYMENT_RETRY));
         assertThat(response.status()).isEqualTo("CHARGED");

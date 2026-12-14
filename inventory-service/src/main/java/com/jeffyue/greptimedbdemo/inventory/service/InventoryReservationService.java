@@ -53,14 +53,14 @@ public class InventoryReservationService {
 
                 var currentStock = stock.getOrDefault(request.productId(), 0);
                 if (currentStock < request.quantity()) {
-                    throw new DemoScenarioException("inventory_insufficient", "库存不足，无法完成预留");
+                    throw new DemoScenarioException("inventory_insufficient", "Insufficient stock to complete the reservation");
                 }
 
                 var remaining = currentStock - request.quantity();
                 stock.put(request.productId(), remaining);
                 var reservationId = "inv-" + request.orderId();
                 incrementRequestCounter(scenario, "success");
-                log.info("库存预留成功, reservationId={}, remainingStock={}, productId={}", reservationId, remaining, request.productId());
+                log.info("Inventory reserved, reservationId={}, remainingStock={}, productId={}", reservationId, remaining, request.productId());
 
                 return new InventoryReservationResponse(
                         request.requestId(),
@@ -75,7 +75,7 @@ public class InventoryReservationService {
             });
         } catch (RuntimeException ex) {
             incrementRequestCounter(scenario, "error");
-            log.warn("库存预留失败, orderId={}, productId={}, scenario={}, error={}",
+            log.warn("Inventory reservation failed, orderId={}, productId={}, scenario={}, error={}",
                     request.orderId(), request.productId(), scenario, ex.getMessage());
             throw ex;
         } finally {
@@ -91,12 +91,12 @@ public class InventoryReservationService {
             }
             case INVENTORY_FAIL -> {
                 observation.event(Observation.Event.of("inventory.failure.injected"));
-                throw new DemoScenarioException("inventory_failure", "库存服务按场景触发失败");
+                throw new DemoScenarioException("inventory_failure", "The demo scenario triggered an inventory service failure");
             }
             case RANDOM_FAILURE -> {
                 if (ThreadLocalRandom.current().nextBoolean()) {
                     observation.event(Observation.Event.of("inventory.random.failure"));
-                    throw new DemoScenarioException("inventory_random_failure", "库存服务随机失败");
+                    throw new DemoScenarioException("inventory_random_failure", "Random inventory service failure");
                 }
             }
             default -> {
@@ -106,7 +106,7 @@ public class InventoryReservationService {
 
     private void incrementRequestCounter(String scenario, String result) {
         Counter.builder("demo.inventory.requests")
-                .description("库存预留请求总数")
+                .description("Total inventory reservation requests")
                 .tag("scenario", scenario)
                 .tag("result", result)
                 .register(meterRegistry)
@@ -115,7 +115,7 @@ public class InventoryReservationService {
 
     private Timer reservationTimer(String scenario) {
         return Timer.builder("demo.inventory.duration")
-                .description("库存预留请求耗时")
+                .description("Inventory reservation request duration")
                 .publishPercentileHistogram()
                 .tag("scenario", scenario)
                 .register(meterRegistry);
@@ -126,7 +126,7 @@ public class InventoryReservationService {
             Thread.sleep(millis);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            throw new DemoScenarioException("inventory_interrupted", "库存服务延迟模拟被中断");
+            throw new DemoScenarioException("inventory_interrupted", "Simulated inventory service delay interrupted");
         }
     }
 }

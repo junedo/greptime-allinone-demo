@@ -6,12 +6,12 @@ context=rancher-desktop
 modules=(gateway-service inventory-service payment-service)
 
 if [[ $# -ne 0 ]]; then
-  echo '用法：scripts/import-images.sh（先执行 build-all.sh；仅支持 Rancher Desktop 的 Moby/Docker）' >&2
+  echo 'Usage: scripts/import-images.sh (run build-all.sh first; only Rancher Desktop with Moby/Docker is supported)' >&2
   exit 2
 fi
 for module in "${modules[@]}"; do
   [[ -f "$workspace/$module/target/$module-0.1.0-SNAPSHOT.jar" && -f "$workspace/$module/Dockerfile" ]] || {
-    echo "缺少 $module 的 JAR 或 Dockerfile；请先执行 scripts/build-all.sh。" >&2
+    echo "Missing JAR or Dockerfile for $module; run scripts/build-all.sh first." >&2
     exit 1
   }
 done
@@ -20,7 +20,7 @@ done
 unset DOCKER_HOST DOCKER_CONTEXT
 engine=(docker --context "$context")
 [[ "$("${engine[@]}" info --format '{{.OSType}}/{{.Architecture}}')" =~ ^linux/(aarch64|arm64)$ ]] || {
-  echo '需要运行中的 Rancher Desktop Moby/Docker arm64 引擎。不自动切换 runtime 或 Docker context。' >&2
+  echo 'A running Rancher Desktop ARM64 Moby/Docker engine is required. This script does not switch runtimes or Docker contexts.' >&2
   exit 1
 }
 for module in "${modules[@]}"; do

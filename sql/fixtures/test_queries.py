@@ -128,7 +128,7 @@ class ProvisioningTests(unittest.TestCase):
         self.assertGreaterEqual(len(panels), 60)
         self.assertEqual(len({p['id'] for p in d['panels']}), len(d['panels']))
         groups = [p['title'] for p in d['panels'] if p['type'] == 'row']
-        for prefix in ('业务概览', 'Spring Boot', 'JDK', 'Kubernetes'):
+        for prefix in ('Business Overview', 'Spring Boot', 'JDK', 'Kubernetes'):
             self.assertTrue(any(title.startswith(prefix) for title in groups))
         for p in panels:
             for target in p['targets']:
@@ -218,15 +218,16 @@ class VerificationTests(unittest.TestCase):
                 with patch.object(check, 'traffic', side_effect=['a' * 32, 'b' * 32]) as traffic:
                     check.run(first_slice=True)
             self.assertEqual([entry.args for entry in traffic.call_args_list], [('normal', 'measured'), ('payment_fail', 'measured')])
-            self.assertEqual(check.status['时间桶 JOIN'][0], '未运行')
+            self.assertEqual(check.status['Time Bucket JOIN'][0], 'NOT RUN')
 
     def test_recovery_and_rustfs_never_report_pass_without_real_evidence(self):
-        for flag, expected in [('--verify-local-wal-recovery', 'Local WAL 回放'), ('--verify-rustfs', 'RustFS SST/manifest')]:
+        for flag, expected in [('--verify-local-wal-recovery', 'Same Datanode Local WAL Replay'),
+                               ('--verify-rustfs', 'RustFS SST/manifest')]:
             with tempfile.TemporaryDirectory() as report:
                 process = subprocess.run([str(ROOT / 'scripts/verify-e2e.sh'), report, flag], capture_output=True, text=True)
                 self.assertEqual(process.returncode, 1, process.stderr)
                 content = (Path(report) / 'verification-report.txt').read_text(encoding='utf-8')
-                self.assertIn(f'{expected}: 前置阻塞', content)
+                self.assertIn(f'{expected}: BLOCKED', content)
                 self.assertNotIn('PASS', content)
 
 

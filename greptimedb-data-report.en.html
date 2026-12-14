@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GreptimeDB Data Audit and Analysis Report · 2026-12-13</title>
+<style>
+:root{color-scheme:light;--blue:#0052d9;--deep:#102b53;--text:#172b48;--muted:#485d77;--line:#d9e5f5;--paper:#fff;--bg:#f3f7fd;--light:#eaf2ff;--green:#006548;--orange:#985005;--shadow:0 14px 36px #153b7610}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.7 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}a{color:var(--blue);text-underline-offset:3px}a:focus-visible,summary:focus-visible,.table:focus-visible{outline:3px solid #2270e8;outline-offset:3px}code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}code{font-size:.9em;overflow-wrap:anywhere}.wrap{max-width:1216px;padding:0 32px;margin:auto}.skip{position:absolute;left:1rem;top:-10rem;background:#fff;padding:.5rem;z-index:10}.skip:focus{top:1rem}.hero{background:linear-gradient(117deg,#082552 0%,#0547a6 60%,#0063e6 100%);color:white;padding:54px 0 76px}.eyebrow{font-size:13px;font-weight:780;letter-spacing:.14em;text-transform:uppercase;color:#cfe3ff}.hero h1{font-size:clamp(32px,5.4vw,62px);line-height:1.12;letter-spacing:-.04em;margin:14px 0 16px}.hero p{max-width:730px;margin:0;color:#e5efff;font-size:17px}.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}.pill{display:inline-flex;border:1px solid #ffffff50;border-radius:99px;padding:4px 11px;font-size:13px;color:#eef5ff}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:-36px}.kpi,.card,section{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}.kpi{padding:15px 17px}.kpi span,.kpi small{display:block;color:var(--muted)}.kpi strong{display:block;color:var(--blue);font-size:clamp(24px,3vw,38px);line-height:1.3;font-variant-numeric:tabular-nums;letter-spacing:-.04em}.layout{display:grid;grid-template-columns:178px minmax(0,1fr);gap:22px;margin:24px 0 55px}.toc{align-self:start;position:sticky;top:18px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}.toc strong{display:block;padding:8px 10px}.toc a{display:block;text-decoration:none;color:var(--muted);padding:6px 10px;border-radius:8px}.toc a:hover{background:var(--light);color:var(--blue)}main{min-width:0}section{padding:23px 25px;margin:0 0 16px;scroll-margin-top:16px}section:last-child{margin-bottom:0}section h2{color:var(--deep);font-size:clamp(22px,3vw,30px);line-height:1.3;margin:4px 0 11px;letter-spacing:-.025em}h3{font-size:17px;color:var(--deep);margin:21px 0 8px}p{margin:7px 0 11px}.tag{font-size:12px;letter-spacing:.1em;font-weight:790;color:var(--blue)}.muted,figcaption,.note{color:var(--muted)}.note,figcaption{font-size:13px}.callout{margin:14px 0 4px;border-left:4px solid var(--blue);background:var(--light);padding:10px 13px;border-radius:0 9px 9px 0}.caution{border-left-color:#c87511;background:#fff5e5}.grid2,.flow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card{box-shadow:none;padding:13px 15px}.card h3{margin:0 0 4px}.card p{margin:0}.flow{margin:0;padding:0;list-style:none}.flow li{border:1px solid var(--line);background:#f7faff;padding:12px;border-radius:10px;overflow-wrap:anywhere}.flow b{color:var(--blue)}figure{margin:14px 0}figcaption{margin-top:8px}.table{overflow-x:auto;margin:10px 0 5px;border:1px solid var(--line);border-radius:10px}table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}caption{padding:8px 12px;text-align:left;color:var(--muted);font-size:13px;background:#f8fbff}th,td{padding:8px 11px;border-bottom:1px solid #e6eef8;vertical-align:top}thead th{background:#eaf2ff;color:#183760;font-size:13px;white-space:nowrap}tbody tr:last-child>*{border-bottom:0}tbody tr:nth-child(even){background:#f8fbff}td.num,th.num{text-align:right;white-space:nowrap}.timeline{display:grid;gap:8px;padding:10px 0}.lane{display:grid;grid-template-columns:64px minmax(0,1fr) 113px;gap:10px;align-items:center;font-size:13px;font-variant-numeric:tabular-nums}.lane strong{text-align:right}.track{height:13px;background:#edf3fb;border-radius:10px;overflow:hidden}.bar{height:100%;width:var(--w);min-width:2px;background:#1464e9;border-radius:10px}.bar.hot{background:#03469e}.good{color:var(--green);font-weight:700}.warn{color:var(--orange);font-weight:700}ul,ol{padding-left:1.32rem;margin:7px 0 11px}li+li{margin-top:5px}details{border:1px solid var(--line);border-radius:10px;margin:10px 0;padding:8px 11px;background:#f9fbff}summary{cursor:pointer;color:var(--blue);font-weight:700}pre{font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;color:#e5efff;background:#112b50;border-radius:9px;padding:13px;margin:9px 0 2px}footer{padding:0 0 25px;color:var(--muted);font-size:13px}.method{overflow-wrap:anywhere}
+@media(max-width:860px){.layout{grid-template-columns:1fr}.toc{position:static;display:flex;flex-wrap:wrap;align-items:center}.toc a{padding:5px 8px}.wrap{padding:0 20px}}
+@media(max-width:560px){.wrap{padding:0 12px}.hero{padding:32px 0 65px}.hero p{font-size:15px}.kpis{grid-template-columns:repeat(2,1fr);gap:8px}.kpi{padding:10px 12px}.layout{gap:13px;margin-top:15px}section{padding:16px 12px}.grid2,.flow{grid-template-columns:1fr}th,td{padding:7px 8px}.lane{grid-template-columns:52px minmax(0,1fr) 100px;gap:6px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{body,.hero{background:white;color:#172b48}.hero{padding:12px 0}.hero p,.eyebrow,.pill{color:#172b48}.pill{border-color:#aaa}.kpis{margin-top:8px}.kpi,.card,section{box-shadow:none}.wrap{max-width:none;padding:0}.toc,.skip{display:none}.layout{display:block;margin:12px 0}section{padding:10px;margin:0 0 10px}h2,h3,caption{break-after:avoid}tr,.card,.callout{break-inside:avoid}.table{overflow:visible}pre{background:#eef3fa;color:#172b48}}
+</style>
+</head>
+<body>
+<a class="skip" href="#overview">Skip to main content</a>
+<header class="hero"><div class="wrap">
+  <div class="eyebrow">DATA AUDIT / 01 · Data Snapshot</div>
+  <h1>GreptimeDB Data Audit and Analysis</h1>
+  <p>What the demo stores, whether collection was continuous, whether individual order outcomes can be reconciled with traces, and which figures should not be read as order counts or disk usage.</p>
+  <div class="pills"><span class="pill">GreptimeDB v1.3.2 Community cluster</span><span class="pill">Rancher Desktop · Single node</span><span class="pill">Cutoff: 2026-12-13 18:46:30 (UTC+8)</span><span class="pill">Read-only collection · Static report</span></div>
+</div></header>
+<div class="wrap">
+  <div class="kpis" aria-label="Key figures">
+    <div class="kpi"><span>Application data domains</span><strong>3</strong><small>1,362 base tables, including physical tables</small></div>
+    <div class="kpi"><span>Final order outcomes</span><strong>11,064</strong><small>137 failures · 1.24%</small></div>
+    <div class="kpi"><span>Trace spans</span><strong>124,252</strong><small>24,332 distinct trace IDs</small></div>
+    <div class="kpi"><span>Component logs</span><strong>90,901</strong><small>3 applications + etcd + RustFS</small></div>
+  </div>
+  <div class="layout">
+  <nav class="toc" aria-label="Report contents"><strong>Contents</strong><a href="#overview">01 Key Findings</a><a href="#catalog">02 Data Landscape</a><a href="#orders">03 Orders &amp; Metrics</a><a href="#trace">04 Trace Correlation</a><a href="#logs">05 Component Logs</a><a href="#ops">06 Operations &amp; Storage</a><a href="#next">07 Gaps &amp; Recommendations</a><a href="#methods">08 Methods &amp; Queries</a></nav>
+  <main>
+  <section id="overview"><div class="tag">01 / SUMMARY</div><h2>Key Findings</h2>
+    <div class="grid2">
+      <article class="card"><h3>Orders can be reconciled individually</h3><p>The 11,064 final gateway events map one-to-one to 11,064 gateway orchestration traces. All 22,214 structured business events can be matched to a specific span.</p></article>
+      <article class="card"><h3>Injected scenarios drive most of the latency tail</h3><p>Normal orders have a P95 of 4.74 ms; for payment failures, P95 is 923.31 ms. The slow-inventory scenario contains just 7 orders with latencies around 1.2 seconds, too few to extrapolate from.</p></article>
+      <article class="card"><h3>Container logs and business events are collected separately</h3><p>Data is available for all five components. Application container logs retain Pod metadata, and RustFS emits native OTLP logs. For etcd, only the existing startup logs were verified; ongoing generation of new logs was not established.</p></article>
+      <article class="card"><h3>Infrastructure scrapes are healthy; retention is still undecided</h3><p>At the cutoff, all seven scrape targets in <code>ops</code> reported 1. Series from the current and older RustFS instances can be distinguished. The database creation DDL for all three databases shows no explicit TTL.</p></article>
+    </div>
+    <p class="callout">This is <strong>observability data</strong>, not an order ledger. Count orders using final gateway events, assess performance using spans, and follow trends using counter deltas. Pod probes, payment retries, logs, and metric samples cannot be converted directly to order counts.</p>
+  </section>
+  <section id="catalog"><div class="tag">02 / CATALOG</div><h2>Data Landscape: Three Databases, Four Collection Paths</h2>
+    <figure><ol class="flow">
+      <li><b>Business telemetry</b><br>Gateway / Inventory / Payment → primary OTel Collector → <code>public</code> (application metrics, business events, traces)</li>
+      <li><b>Component logs</b><br>Three applications + etcd standard output → separate collector; RustFS OTLP → dedicated Collector → <code>public.demo_component_logs</code></li>
+      <li><b>Infrastructure metrics</b><br>GreptimeDB / etcd / Collector / application Pods → Prometheus scraping → <code>ops</code></li>
+      <li><b>RustFS metrics</b><br>RustFS OTLP → dedicated Collector → Prometheus and recording rules → <code>rustfs</code></li>
+    </ol><figcaption>Data flow. RustFS also serves as object storage for flushed GreptimeDB objects. That role is separate from the RustFS observability metrics database.</figcaption></figure>
+    <div class="table" tabindex="0" role="region" aria-label="Database catalog table"><table><caption>Catalog metadata · Grouped by storage engine, not by what table names suggest</caption><thead><tr><th scope="col">Database</th><th class="num" scope="col">Base tables</th><th class="num" scope="col">Logical metric tables</th><th class="num" scope="col">Shared physical metric tables</th><th class="num" scope="col">Mito tables</th><th scope="col">Coverage</th></tr></thead><tbody>
+      <tr><th scope="row"><code>public</code></th><td class="num">116</td><td class="num">109</td><td class="num">1</td><td class="num">6</td><td>Business telemetry, HTTP, JVM, component logs, traces, and a WAL probe</td></tr>
+      <tr><th scope="row"><code>ops</code></th><td class="num">526</td><td class="num">525</td><td class="num">1</td><td class="num">0</td><td>Grouped by name prefix: GreptimeDB 253 (including the physical table), etcd 126, Collector 37, application Pods 11; also Go, process, and others</td></tr>
+      <tr><th scope="row"><code>rustfs</code></th><td class="num">720</td><td class="num">719</td><td class="num">1</td><td class="num">0</td><td>713 with the RustFS prefix (including 13 recording-rule metric tables with colons in their names), plus scrape and target information</td></tr>
+      <tr><th scope="row">Total</th><td class="num">1,362</td><td class="num">1,353</td><td class="num">3</td><td class="num">6</td><td>Logical metric tables are not standalone Regions, and their count is not the number of time series</td></tr>
+    </tbody></table></div>
+    <p class="note">The table shows the initial catalog sample taken around 18:46:30. On recheck at 18:49:29, <code>rustfs</code> had grown from 720 to 750 base tables, while the counts for the other two databases were unchanged. Writes can add catalog entries, so the catalog SQL in the appendix returns the objects present when it runs, regardless of the business-event cutoff.</p>
+    <p class="note">The system database <code>information_schema</code> (42 system table entries) and the internal database <code>greptime_private</code> (1 base table, 2 system table entries) are also visible but are excluded from application data counts. The six Mito tables comprise three core signal tables, two auxiliary trace index tables, and one WAL replay test table. Without a time filter, the auxiliary tables return 3 services and 19 operation index records, respectively. Their fixed timestamp of 2100-01-01 00:00 UTC is excluded from the business-event window.</p>
+  </section>
+  <section id="orders"><div class="tag">03 / CHECKOUT</div><h2>Orders: 10,927 Succeeded, 137 Failed</h2>
+    <p>The <code>demo_logs</code> table was used to extract the gateway’s <code>checkout.completed</code> and <code>checkout.failed</code> events. The 11,064 records correspond to 11,064 distinct trace IDs, with no observed duplicate final outcomes. All recorded failures came from injected inventory or payment failure scenarios. <strong>1.24% is the demo’s observed failure rate, not a production failure rate</strong>.</p>
+    <div class="table" tabindex="0" role="region" aria-label="Order counts and latency by scenario"><table><caption>Final order outcomes and their corresponding gateway <code>checkout orchestration</code> spans · Latency in ms</caption><thead><tr><th scope="col">Scenario</th><th class="num" scope="col">Orders</th><th class="num" scope="col">Failures</th><th class="num" scope="col">P50</th><th class="num" scope="col">P95</th><th class="num" scope="col">Max</th></tr></thead><tbody>
+      <tr><th scope="row"><code>normal</code></th><td class="num">10,913</td><td class="num">0</td><td class="num">2.76</td><td class="num">4.74</td><td class="num">198.07</td></tr>
+      <tr><th scope="row"><code>payment_fail</code></th><td class="num">72</td><td class="num">72</td><td class="num">910.70</td><td class="num">923.31</td><td class="num">932.54</td></tr>
+      <tr><th scope="row"><code>inventory_fail</code></th><td class="num">65</td><td class="num">65</td><td class="num">1.64</td><td class="num">2.81</td><td class="num">8.57</td></tr>
+      <tr><th scope="row"><code>payment_retry</code></th><td class="num">7</td><td class="num">0</td><td class="num">316.18</td><td class="num">320.55</td><td class="num">320.55</td></tr>
+      <tr><th scope="row"><code>slow_inventory</code></th><td class="num">7</td><td class="num">0</td><td class="num">1,211.06</td><td class="num">1,216.09</td><td class="num">1,216.09</td></tr>
+      <tr><th scope="row">Overall</th><td class="num">11,064</td><td class="num">137</td><td class="num">2.77</td><td class="num">4.89</td><td class="num">1,216.09</td></tr>
+    </tbody></table></div>
+    <p class="note">Overall mean latency was 9.80 ms, and P99 was approximately 46.14 ms. Percentiles use <code>APPROX_PERCENTILE_CONT</code>. These timings are for the gateway orchestration span, not client end-to-end latency. The absence of final outcomes for unlisted scenarios does not mean the implementation does not support them.</p>
+    <figure aria-labelledby="volume-caption"><div class="timeline" aria-label="Order and failure counts for five nonempty half-hour buckets">
+      <div class="lane"><span>12:30</span><div class="track" aria-hidden="true"><div class="bar" style="--w:.4%"></div></div><strong>24 / 6</strong></div>
+      <div class="lane"><span>16:30</span><div class="track" aria-hidden="true"><div class="bar" style="--w:79%"></div></div><strong>4,795 / 0</strong></div>
+      <div class="lane"><span>17:30</span><div class="track" aria-hidden="true"><div class="bar" style="--w:.21%"></div></div><strong>13 / 1</strong></div>
+      <div class="lane"><span>18:00</span><div class="track" aria-hidden="true"><div class="bar hot" style="--w:100%"></div></div><strong>6,072 / 128</strong></div>
+      <div class="lane"><span>18:30</span><div class="track" aria-hidden="true"><div class="bar" style="--w:2.64%"></div></div><strong>160 / 2</strong></div>
+    </div><figcaption id="volume-caption">Only 30-minute buckets with final outcomes are shown (UTC+8; labels mark bucket start times). The values on the right are orders / failures. The two consecutive buckets starting at 18:00 contain 6,232 orders, including 130 failures; they are not a record of any single script run. The last bucket counts only events before the cutoff.</figcaption></figure>
+    <h3>Why not use cumulative counter values as order counts?</h3>
+    <p>The gateway counters contain <strong>2,009 samples</strong>. Taking deltas within each series, grouped by scenario, result, and instance, yields <strong>11,054 known increments</strong>; 9 initial samples have no previous value. The initial cumulative values add up to 10, which brings the total to exactly 11,064 in this snapshot. That explains the gap here, but it does not justify treating unknown baselines as zero in future analyses. The sum of the PromQL instant values at the cutoff is 11,040, which is also not the all-time order volume.</p>
+    <p class="note">In the same window, the inventory request and payment request metric tables have 5,991 and 7,337 samples, respectively. The table tracking remaining inventory has 102,310 samples, and its instant vector at the cutoff contains 389 series. Sample counts, known deltas, payment attempts, and final gateway outcomes measure four different things. When aligning all three signals in 30-second buckets, metrics are grouped by export time, and logs and spans by event time.</p>
+  </section>
+  <section id="trace"><div class="tag">04 / CORRELATION</div><h2>Traces: 11,064 of 24,332 Are Order Orchestration Traces</h2>
+    <div class="table" tabindex="0" role="region" aria-label="Span distribution by service"><table><thead><tr><th scope="col">Service</th><th class="num" scope="col">Span rows</th><th class="num" scope="col">Distinct trace IDs per service</th><th class="num" scope="col">Spans marked ERROR</th></tr></thead><tbody>
+      <tr><th scope="row"><code>gateway-service</code></th><td class="num">70,997</td><td class="num">15,505</td><td class="num">648</td></tr>
+      <tr><th scope="row"><code>inventory-service</code></th><td class="num">26,542</td><td class="num">15,478</td><td class="num">65</td></tr>
+      <tr><th scope="row"><code>payment-service</code></th><td class="num">26,713</td><td class="num">15,412</td><td class="num">223</td></tr>
+      <tr><th scope="row">Whole table</th><td class="num">124,252</td><td class="num">24,332</td><td class="num">936</td></tr>
+    </tbody></table></div>
+    <ul>
+      <li><strong>Service participation: </strong>Of the 11,064 order orchestration traces, 10,999 include three services and 65 include two services. The latter count matches the inventory failure scenario. Distinct counts per service cannot be added together.</li>
+      <li><strong>Exact business-event correlation: </strong>After deduplication on the composite key <code>trace_id + span_id</code>, matches were found for 11,064 / 11,064 gateway events and 11,150 / 11,150 payment events. The inventory service does not emit separate OTLP business events by design, but it has spans and container logs.</li>
+      <li><strong>Payment retries are not separate orders: </strong>There are 10,927 successful payment events and 223 failed payment attempts across 79 distinct traces. Failed payment attempts are not the same as final failures. The <code>STATUS_CODE_ERROR</code> rate of 0.75% is likewise measured per span.</li>
+      <li><strong>Container log correlation: </strong>Across the three applications, there are 90,756 container log records. Of these, 90,641 have well-formed trace and span IDs, and 90,640 match exactly (99.9989%). There was 1 unmatched gateway record, at 17:38:40. Even its trace ID was absent from the trace table before the cutoff, and the available evidence does not establish why it was missing.</li>
+    </ul>
+    <p class="note">For a given request, use its trace ID to open the trace, then match logs on both IDs. Joining on the trace ID alone mixes logs from other spans in the same request.</p>
+  </section>
+  <section id="logs"><div class="tag">05 / LOGS</div><h2>Logs: 22,214 Business Events and 90,901 Component Logs</h2>
+    <p><code>demo_logs</code> is for business-event analysis; <code>demo_component_logs</code> stores structured container logs and native RustFS runtime logs. Both tables are append-only, with a full-text index on the body and a skipping index on the trace ID. The component log table uses <code>log_source</code> to distinguish collection sources.</p>
+    <div class="table" tabindex="0" role="region" aria-label="Log counts for five components"><table><caption>All timestamps are for 2026-12-13 in UTC+8. Log levels are normalized to a common case before counting.</caption><thead><tr><th scope="col">Component / Source</th><th class="num" scope="col">Total rows</th><th class="num" scope="col">INFO</th><th class="num" scope="col">WARN</th><th class="num" scope="col">ERROR</th><th class="num" scope="col">Level unset</th><th scope="col">Earliest → Latest</th></tr></thead><tbody>
+      <tr><th scope="row">Gateway / <code>container</code></th><td class="num">37,163</td><td class="num">36,781</td><td class="num">329</td><td class="num">1</td><td class="num">52</td><td>13:33:07 → 18:46:26</td></tr>
+      <tr><th scope="row">Inventory / <code>container</code></th><td class="num">26,632</td><td class="num">26,491</td><td class="num">131</td><td class="num">0</td><td class="num">10</td><td>12:39:14 → 18:46:27</td></tr>
+      <tr><th scope="row">Payment / <code>container</code></th><td class="num">26,961</td><td class="num">26,504</td><td class="num">447</td><td class="num">0</td><td class="num">10</td><td>12:39:14 → 18:46:27</td></tr>
+      <tr><th scope="row">etcd / <code>container</code></th><td class="num">63</td><td class="num">52</td><td class="num">11</td><td class="num">0</td><td class="num">0</td><td>12:17:33 → 12:17:34</td></tr>
+      <tr><th scope="row">RustFS / <code>otlp</code></th><td class="num">82</td><td class="num">79</td><td class="num">3</td><td class="num">0</td><td class="num">0</td><td>18:43:12 → 18:46:12</td></tr>
+    </tbody></table></div>
+    <p class="note">All four container log sources include the Pod name. Current native RustFS records do not contain this Kubernetes Resource field, and no synthetic trace IDs are added. In the hour before the cutoff, Gateway, Inventory, Payment, and RustFS contributed 19,616, 13,250, 13,509, and 82 records, respectively, to that event-time window; etcd contributed 0. Historical backfill is limited to files still on the node, so the earliest log timestamp does not establish the service start time or the full retention boundary.</p>
+  </section>
+  <section id="ops"><div class="tag">06 / INFRASTRUCTURE</div><h2>Infrastructure Signals and Storage Capacity</h2>
+    <div class="grid2">
+      <article class="card"><h3>GreptimeDB / etcd</h3><p>1 Frontend, 1 Meta, and 2 Datanodes, all on v1.3.2, run on the same Kubernetes node. All 7 scrape targets in <code>ops</code> report 1. etcd has a leader, 0 pending proposals, and about 23.16 MiB of backend space in use. The two Datanodes averaged about 1.00 and 1.59 WAL append batches per second over the last 5 minutes, respectively. These rates do not measure user order TPS.</p></article>
+      <article class="card"><h3>RustFS</h3><p>The scrape target reports <code>up=1</code>. The raw readiness metric returns both the current and previous instances, with samples about 18 and 200 seconds old, respectively. Kubernetes shows only 1 Running RustFS Pod. With the freshness recording rules applied, the current capacity view shows 92.86 GiB of usable capacity, 43.59 GiB free, and 49.26 GiB used (about 53.05%). The missing-drive and stale-drive counts are both 0.</p></article>
+      <article class="card"><h3>Application Pods / JVM</h3><p>All three application Pods are ready, and all current container restart counts are 0. Gateway / Inventory / Payment working sets are about 339.42 / 320.62 / 330.45 MiB, respectively; JVM heap in use is about 24.96 / 30.64 / 30.03 MiB. These memory metrics measure different things.</p></article>
+      <article class="card"><h3>Trace and metric layout</h3><p>The trace table is partitioned by <code>trace_id</code> into 16 Regions, with about 7,240–8,357 rows per shard in the physical snapshot. Each of the three databases has 1 shared physical metric table. Multiple Datanodes on a single node do not provide multi-node high availability.</p></article>
+    </div>
+    <div class="table" tabindex="0" role="region" aria-label="Region statistics for key tables"><table><caption><code>region_statistics</code> live estimates sampled after the data cutoff; key tables only</caption><thead><tr><th scope="col">Physical object</th><th class="num" scope="col">Region</th><th class="num" scope="col">Estimated rows</th><th class="num" scope="col"><code>disk_size</code> MiB</th></tr></thead><tbody>
+      <tr><th scope="row"><code>ops.greptime_physical_table</code></th><td class="num">1</td><td class="num">9,565,920</td><td class="num">32.52</td></tr>
+      <tr><th scope="row"><code>public.greptime_physical_table</code></th><td class="num">1</td><td class="num">1,665,757</td><td class="num">3.59</td></tr>
+      <tr><th scope="row"><code>rustfs.greptime_physical_table</code></th><td class="num">1</td><td class="num">1,478,556</td><td class="num">5.63</td></tr>
+      <tr><th scope="row"><code>public.demo_component_logs</code></th><td class="num">1</td><td class="num">90,914</td><td class="num">48.16</td></tr>
+      <tr><th scope="row"><code>public.demo_traces</code></th><td class="num">16</td><td class="num">124,261</td><td class="num">11.10</td></tr>
+      <tr><th scope="row"><code>public.demo_logs</code></th><td class="num">1</td><td class="num">22,214</td><td class="num">0.78</td></tr>
+    </tbody></table></div>
+    <p class="note">Across all 24 user Regions in the three databases, <code>disk_size</code> totals about 101.90 MiB. The three physical metric tables contain about 12.71 million rows and are counted only once, without adding their logical tables. Region statistics do not measure total S3 object size, actual PVC usage, WAL size, or compression ratio. RustFS capacity comes from its own metrics and does not measure GreptimeDB’s data volume or PVC quota.</p>
+    <p>Persistence: Flushed SSTs and manifests use RustFS S3. Each Datanode uses its own local WAL PVC, and dedicated etcd stores metadata. This read-only report does not establish whether recovery from object storage alone or cross-node failover works, or what RPO/RTO can be met during a failure.</p>
+  </section>
+  <section id="next"><div class="tag">07 / NEXT ACTIONS</div><h2>Three Priority Improvements</h2>
+    <ol>
+      <li><strong>Define retention policies and capacity alerts first. </strong>No explicit TTL was found in the creation DDL for the three databases or in the key tables checked. Consider different retention windows for component logs, traces, and infrastructure metrics based on how they are used, and confirm the effective defaults before configuring TTL. The component log table is the largest single physical object in this snapshot by estimated Region <code>disk_size</code>. Observe its growth under normal load before projecting capacity instead of extrapolating from this concentrated backfill.</li>
+      <li><strong>Alert on collection freshness. </strong>Filter RustFS by current instance and sample age, and keep the freshness threshold in <code>rustfs:storage_snapshot:fresh</code>. Do not add capacity across current and older instances. Monitor etcd liveness with <code>up</code> and leader metrics, not the latest startup log. For collectors, consider tracking rejected data, send queues, and database write latency as well.</li>
+      <li><strong>Make reconciliation a repeatable acceptance check. </strong>Regularly record final outcomes without checkout spans and checkout spans without final outcomes, the log match rate on both IDs, and gaps in counter baselines. Group alerts and regression checks by <code>scenario</code> to avoid mistaking injected failures for actual incidents. If you need statistics on root causes, add a stable error-code field to final OTLP business events.</li>
+    </ol>
+    <p class="callout caution">This report does not enumerate every time series, scan every logical metric table, export raw log bodies, or run a load test. Current health, complete historical collection, and the ability to recover from failures are separate questions.</p>
+  </section>
+  <section id="methods" class="method"><div class="tag">08 / REPRODUCE</div><h2>Methods and Verification Queries</h2>
+    <ul><li><strong>Environment: </strong><code>rancher-desktop</code> / <code>greptime-allinone-demo</code>. Read-only data was collected through the loopback endpoint using SQL and the Prometheus HTTP API. The report contains no credentials, order IDs, trace ID samples, or raw log bodies.</li>
+    <li><strong>Time: </strong>2026-12-13 18:46:30 (UTC+8) = 10:46:30 UTC, Unix time in seconds: <code>1797158790</code>. Core statistics use event times <code>&lt; cutoff</code>, starting with the earliest readable record in each table. PromQL is evaluated at that second. Catalog, Region, and Kubernetes values reflect live state at query time, not a transactionally consistent snapshot of the whole database.</li>
+    <li><strong>Data coverage: </strong>Component logs: 12:17:33–18:46:27; traces: 12:39:17–18:46:27; business events: 12:39:29–18:41:27. Representative <code>rustfs.up</code> samples begin around 16:50:39, and <code>ops.demo_business_pod_ready</code> samples around 17:39:02. The first timestamps are specific to each source. Displayed times are truncated to the second; MiB / GiB are binary units.</li></ul>
+    <details open><summary>SQL · Catalog, Component Logs, and Final Order Outcomes</summary><pre><code>SELECT table_schema, engine, COUNT(*) AS tables
+FROM information_schema.tables
+WHERE table_schema IN ('public', 'ops', 'rustfs')
+  AND table_type = 'BASE TABLE'
+GROUP BY table_schema, engine
+ORDER BY table_schema, engine;
+
+SELECT service_name, log_source, COUNT(*) AS records,
+       MIN(timestamp) AS oldest, MAX(timestamp) AS latest
+FROM public.demo_component_logs
+WHERE timestamp &lt; CAST(1797158790 AS TIMESTAMPSECOND)
+GROUP BY service_name, log_source ORDER BY service_name;
+
+SELECT json_get_string(log_attributes, '$.scenario') AS scenario,
+       body, COUNT(*) AS events, COUNT(DISTINCT trace_id) AS traces
+FROM public.demo_logs
+WHERE service_name = 'gateway-service'
+  AND body IN ('checkout.completed', 'checkout.failed')
+  AND LENGTH(trace_id) = 32 AND LENGTH(span_id) = 16
+  AND trace_id &lt;&gt; '00000000000000000000000000000000'
+  AND span_id &lt;&gt; '0000000000000000'
+  AND timestamp &lt; CAST(1797158790 AS TIMESTAMPSECOND)
+GROUP BY scenario, body ORDER BY scenario, body;</code></pre></details>
+    <details><summary>SQL · Exact Log Matching and Region Estimates</summary><pre><code>WITH spans AS (
+  SELECT DISTINCT trace_id, span_id FROM public.demo_traces
+  WHERE timestamp &lt; CAST(1797158790 AS TIMESTAMPSECOND)
+)
+SELECT l.service_name, COUNT(*) AS eligible_logs, COUNT(s.trace_id) AS matched
+FROM public.demo_component_logs l LEFT JOIN spans s
+ON l.trace_id = s.trace_id AND l.span_id = s.span_id
+WHERE l.timestamp &lt; CAST(1797158790 AS TIMESTAMPSECOND)
+  AND LENGTH(l.trace_id) = 32 AND LENGTH(l.span_id) = 16
+  AND l.trace_id &lt;&gt; '00000000000000000000000000000000'
+  AND l.span_id &lt;&gt; '0000000000000000'
+GROUP BY l.service_name ORDER BY l.service_name;
+
+SELECT t.table_schema, t.table_name, COUNT(*) AS regions,
+       SUM(r.region_rows) AS estimated_rows, SUM(r.disk_size) AS disk_bytes
+FROM information_schema.region_statistics r
+JOIN information_schema.tables t ON r.table_id = t.table_id
+WHERE t.table_schema IN ('public', 'ops', 'rustfs')
+GROUP BY t.table_schema, t.table_name ORDER BY t.table_schema, t.table_name;</code></pre></details>
+    <details><summary>PromQL · Operational Health, Series Age, and Capacity</summary><pre><code>ops    | up
+ops    | etcd_server_has_leader
+ops    | max by (service) (demo_business_pod_ready)
+rustfs | time() - timestamp(rustfs_runtime_readiness_ready)
+rustfs | rustfs:storage:current{source_metric="rustfs_cluster_capacity_free_bytes"}
+public | sum by (scenario,result) (increase(demo_checkout_requests_total{service="gateway-service"}[30m]))</code></pre><p class="note">The value to the left of the vertical bar selects the database and is not part of the PromQL expression. <code>increase</code> can extrapolate and return fractional values, so it is not the source of order counts in this report.</p></details>
+    <p class="note">Project references: <code>sql/01_trace_logs.sql</code> (correlation on both IDs), <code>sql/02_three_signals.sql</code> (time buckets / deltas), <code>deploy/base/20-collector.yaml</code> (signal routing), <code>deploy/base/rustfs-rules/rustfs-storage.yml</code> (capacity freshness rules), <code>deploy/greptime/values.yaml</code> (persistence). See also: <a href="https://docs.greptime.com/zh/reference/sql/information-schema/region-statistics">GreptimeDB Region statistics documentation</a> (optional; the report itself works offline).</p>
+  </section>
+  </main></div>
+  <footer>GreptimeDB Demo Data Report · 2026-12-13 · Single-file HTML · No external styles, fonts, or scripts</footer>
+</div>
+</body>
+</html>

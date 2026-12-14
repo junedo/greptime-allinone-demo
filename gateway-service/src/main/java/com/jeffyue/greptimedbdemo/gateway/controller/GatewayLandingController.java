@@ -2,6 +2,7 @@ package com.jeffyue.greptimedbdemo.gateway.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.core.env.Environment;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -11,12 +12,15 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.util.HtmlUtils;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import java.util.Locale;
 import java.util.Map;
+import java.util.ResourceBundle;
 
 @Controller
 public class GatewayLandingController {
 
     private static final String SECRET_COMMAND = "kubectl --context rancher-desktop -n greptime-allinone-demo get secret ";
+    private static final String LANDING_BUNDLE = "gateway-landing";
     private final Environment environment;
 
     public GatewayLandingController(Environment environment) {
@@ -25,43 +29,45 @@ public class GatewayLandingController {
 
     @GetMapping(value = {"/", "/index.html"}, produces = MediaType.TEXT_HTML_VALUE)
     @ResponseBody
-    public ResponseEntity<String> landingPage(HttpServletRequest request, @RequestParam Map<String, String> ports) {
+    public ResponseEntity<String> landingPage(HttpServletRequest request, @RequestParam Map<String, String> params) {
+        var language = Language.resolve(params.get("lang"));
+        var text = language.messages();
         var gatewayBase = UriComponentsBuilder.newInstance().scheme(request.getScheme()).host(request.getServerName())
                 .port(request.getServerPort()).build().toUriString();
         var localHost = "127.0.0.1".equals(request.getServerName()) || "localhost".equalsIgnoreCase(request.getServerName());
-        var overrides = localHost ? ports : Map.<String, String>of();
-        var noLogin = "此入口无需登录。";
+        var overrides = localHost ? params : Map.<String, String>of();
+        var noLogin = text.getString("login.none");
         var cards = new StringBuilder();
-        cards.append(card("Grafana", "仪表板与集群自监控。", "用户名：admin；密码从本机 Secret 获取。",
-                link("打开 Grafana", url(Endpoint.GRAFANA, overrides, "/")),
-                credential("复制 Grafana 密码到剪贴板", "greptime-grafana", "admin-password")));
-        cards.append(card("GreptimeDB", "原生 Dashboard；数据库选 public。", "初始化用户名：greptime_demo；实际用户名与密码以 Secret 为准。",
-                link("打开 GreptimeDB Dashboard", url(Endpoint.GREPTIME, overrides, "/dashboard/")),
-                credential("复制 GreptimeDB 用户名到剪贴板", "greptime-client", "username"),
-                credential("复制 GreptimeDB 密码到剪贴板", "greptime-client", "password")));
-        cards.append(card("RustFS", "对象存储控制台与 S3 健康检查。", "使用 Key Login：Account 填 Access Key ID，Key 填 Secret Access Key。",
-                link("打开 RustFS 控制台", url(Endpoint.RUSTFS_CONSOLE, overrides, "/rustfs/console/")),
-                link("S3 健康检查", url(Endpoint.RUSTFS_API, overrides, "/health/ready")),
-                credential("复制 RustFS Access Key ID 到剪贴板", "rustfs-admin", "access-key-id"),
-                credential("复制 RustFS Secret Access Key 到剪贴板", "rustfs-admin", "secret-access-key")));
-        cards.append(card("Spring Boot / JDK 21", "订单网关、库存和支付；JDK 是运行时，没有独立控制台。", noLogin,
-                link("网关健康检查", gatewayBase + "/actuator/health"),
-                link("库存健康检查", url(Endpoint.INVENTORY, overrides, "/actuator/health")),
-                link("支付健康检查", url(Endpoint.PAYMENT, overrides, "/actuator/health")),
-                link("触发正常下单", gatewayBase + "/api/checkout/scenario?scenario=normal&productId=demo-product&quantity=2")));
-        cards.append(card("OpenTelemetry Collector", "当前没有独立 Web 控制台；OTLP/HTTP 为采集协议，不是网页。", noLogin,
-                link("健康检查", url(Endpoint.COLLECTOR_HEALTH, overrides, "/")),
-                link("Collector 指标", url(Endpoint.COLLECTOR_METRICS, overrides, "/metrics")),
-                "<p>OTLP/HTTP：<code>" + escape(url(Endpoint.COLLECTOR_OTLP, overrides, "")) + "</code></p>"));
-        cards.append(card("etcd / Rancher Desktop", "etcd 无独立 Web 控制台；Rancher Desktop 使用本机桌面应用管理。", "etcd 健康接口无需登录。",
-                link("etcd 健康检查", url(Endpoint.ETCD, overrides, "/health"))));
+        cards.append(card("Grafana", text.getString("grafana.description"), text.getString("grafana.login"),
+                link(text.getString("grafana.open"), url(Endpoint.GRAFANA, overrides, "/")),
+                credential(text.getString("grafana.copyPassword"), "greptime-grafana", "admin-password")));
+        cards.append(card("GreptimeDB", text.getString("greptime.description"), text.getString("greptime.login"),
+                link(text.getString("greptime.open"), url(Endpoint.GREPTIME, overrides, "/dashboard/")),
+                credential(text.getString("greptime.copyUsername"), "greptime-client", "username"),
+                credential(text.getString("greptime.copyPassword"), "greptime-client", "password")));
+        cards.append(card("RustFS", text.getString("rustfs.description"), text.getString("rustfs.login"),
+                link(text.getString("rustfs.open"), url(Endpoint.RUSTFS_CONSOLE, overrides, "/rustfs/console/")),
+                link(text.getString("rustfs.health"), url(Endpoint.RUSTFS_API, overrides, "/health/ready")),
+                credential(text.getString("rustfs.copyAccessKey"), "rustfs-admin", "access-key-id"),
+                credential(text.getString("rustfs.copySecretKey"), "rustfs-admin", "secret-access-key")));
+        cards.append(card("Spring Boot / JDK 21", text.getString("apps.description"), noLogin,
+                link(text.getString("apps.gatewayHealth"), gatewayBase + "/actuator/health"),
+                link(text.getString("apps.inventoryHealth"), url(Endpoint.INVENTORY, overrides, "/actuator/health")),
+                link(text.getString("apps.paymentHealth"), url(Endpoint.PAYMENT, overrides, "/actuator/health")),
+                link(text.getString("apps.checkout"), gatewayBase + "/api/checkout/scenario?scenario=normal&productId=demo-product&quantity=2")));
+        cards.append(card("OpenTelemetry Collector", text.getString("collector.description"), noLogin,
+                link(text.getString("collector.health"), url(Endpoint.COLLECTOR_HEALTH, overrides, "/")),
+                link(text.getString("collector.metrics"), url(Endpoint.COLLECTOR_METRICS, overrides, "/metrics")),
+                "<p>OTLP/HTTP: <code>" + escape(url(Endpoint.COLLECTOR_OTLP, overrides, "")) + "</code></p>"));
+        cards.append(card("etcd / Rancher Desktop", text.getString("etcd.description"), text.getString("etcd.login"),
+                link(text.getString("etcd.health"), url(Endpoint.ETCD, overrides, "/health"))));
 
         var html = """
                 <!doctype html>
-                <html lang="zh-CN"><head>
+                <html lang="%1$s"><head>
                 <meta charset="UTF-8">
                 <meta name="viewport" content="width=device-width,initial-scale=1">
-                <title>GreptimeDB Demo 入口</title>
+                <title>%2$s</title>
                 <style>
                 :root { color-scheme:dark }
                 body { margin:0; font:16px/1.6 system-ui,sans-serif; background:#0f172a; color:#e2e8f0 }
@@ -76,14 +82,44 @@ public class GatewayLandingController {
                 summary { cursor:pointer }
                 details code { display:block; margin:6px 0; padding:8px; background:#0f172a }
                 .muted { color:#bac9dc }
+                .languages { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px }
+                .languages a { display:inline-block; margin:0; padding:4px 12px; border:1px solid #475569; border-radius:7px; text-decoration:none }
+                .languages a:hover { background:#263752 }
+                .languages a[aria-current="page"] { background:#27436b; border-color:#93c5fd; color:#fff; font-weight:600 }
+                .languages a:focus-visible { outline:2px solid #93c5fd; outline-offset:3px }
                 </style></head><body><main>
-                <h1>GreptimeDB Demo 入口</h1>
-                <p>本机控制台、诊断地址与登录方式。</p>
-                <p class="muted">密码和访问密钥不随网页发送。展开对应命令，在本机终端运行后粘贴到登录框。端口若变化，请使用转发脚本最新输出。</p>
-                <section class="grid" aria-label="组件入口">%s</section>
+                <nav class="languages" aria-label="%3$s">%4$s</nav>
+                <h1>%2$s</h1>
+                <p>%5$s</p>
+                <p class="muted">%6$s</p>
+                <section class="grid" aria-label="%7$s">%8$s</section>
                 </main></body></html>
-                """.formatted(cards);
-        return ResponseEntity.ok().contentType(MediaType.parseMediaType("text/html;charset=UTF-8")).body(html);
+                """.formatted(language.tag, escape(text.getString("page.title")), escape(text.getString("page.language")),
+                languageLinks(language, overrides), escape(text.getString("page.intro")),
+                escape(text.getString("page.credentials")), escape(text.getString("page.components")), cards);
+        return ResponseEntity.ok().header(HttpHeaders.CONTENT_LANGUAGE, language.tag)
+                .contentType(MediaType.parseMediaType("text/html;charset=UTF-8")).body(html);
+    }
+
+    private static String languageLinks(Language current, Map<String, String> overrides) {
+        var links = new StringBuilder();
+        for (var language : Language.values()) {
+            var target = UriComponentsBuilder.newInstance().queryParam("lang", language.tag);
+            for (var endpoint : Endpoint.values()) {
+                var raw = overrides.get(endpoint.parameter());
+                int port = validPort(raw, endpoint.preferred(), -1);
+                if (port != -1) {
+                    target.queryParam(endpoint.parameter(), port);
+                }
+            }
+            links.append("<a href=\"").append(escape(target.build().toUriString()))
+                    .append("\" lang=\"").append(language.tag).append("\" hreflang=\"").append(language.tag).append("\"");
+            if (language == current) {
+                links.append(" aria-current=\"page\"");
+            }
+            links.append(">").append(escape(language.messages().getString("language.name"))).append("</a>");
+        }
+        return links.toString();
     }
 
     private String url(Endpoint endpoint, Map<String, String> overrides, String path) {
@@ -119,6 +155,34 @@ public class GatewayLandingController {
 
     private static String escape(String value) {
         return HtmlUtils.htmlEscape(value);
+    }
+
+    private enum Language {
+        ENGLISH("en", Locale.ROOT), CHINESE("zh-CN", Locale.SIMPLIFIED_CHINESE), JAPANESE("ja", Locale.JAPANESE);
+
+        private final String tag;
+        private final Locale locale;
+
+        Language(String tag, Locale locale) {
+            this.tag = tag;
+            this.locale = locale;
+        }
+
+        ResourceBundle messages() {
+            return ResourceBundle.getBundle(LANDING_BUNDLE, locale,
+                    ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_PROPERTIES));
+        }
+
+        static Language resolve(String tag) {
+            if (tag == null) {
+                return ENGLISH;
+            }
+            return switch (tag.toLowerCase(Locale.ROOT)) {
+                case "zh", "zh-cn" -> CHINESE;
+                case "ja", "ja-jp" -> JAPANESE;
+                default -> ENGLISH;
+            };
+        }
     }
 
     private enum Endpoint {

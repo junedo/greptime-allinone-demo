@@ -15,15 +15,15 @@ cache="$workspace/.chart-cache"
 verify=(python3 "$adapter/verify-deploy.py")
 k=(kubectl --context "$context" --namespace "$namespace" --request-timeout=30s)
 
-fail() { printf '部署阻塞：%s\n' "$1" >&2; exit 1; }
+fail() { printf 'Deployment blocked: %s\n' "$1" >&2; exit 1; }
 usage() {
-  printf '%s\n' '用法：scripts/deploy-k8s.sh [--preflight | --render-base | --render-community | --install-operator | --init-secrets | --deploy-etcdkeeper | --deploy]' \
-    '--deploy-etcdkeeper：仅部署只读 etcdkeeper；需要已运行的 Demo etcd 和本机 Docker。' \
-    '默认 --preflight：检查 Kustomize 和固定社区 Chart 的渲染；缺缓存时下载公开发行包，不改集群。' \
-    '--render-base / --render-community：输出对应清单，不改集群。' \
-    '--install-operator：在健康的 rancher-desktop 集群安装官方社区 Operator 与 CRD（集群级），不覆盖既有 CRD 或 Operator。' \
-    '--init-secrets：生成五个本地 Demo Secret，不输出值；不覆盖现有 Secret。' \
-    '--deploy：部署社区集群与应用；要求 Operator、Secret 和当前源码的 Java 21 镜像就绪。'
+  printf '%s\n' 'Usage: scripts/deploy-k8s.sh [--preflight | --render-base | --render-community | --install-operator | --init-secrets | --deploy-etcdkeeper | --deploy]' \
+    '--deploy-etcdkeeper: Deploy only the read-only etcdkeeper. Requires the demo etcd and local Docker to be running.' \
+    '--preflight (default): Validate Kustomize and the pinned community chart. Download the public release if uncached; do not change the cluster.' \
+    '--render-base / --render-community: Print the selected manifests without changing the cluster.' \
+    '--install-operator: Install the official community Operator and cluster-scoped CRDs on a healthy rancher-desktop cluster without replacing existing CRDs or Operators.' \
+    '--init-secrets: Create five local demo Secrets without printing their values or overwriting existing Secrets.' \
+    '--deploy: Deploy the community cluster and apps. Requires the Operator, Secrets, and Java 21 images built from the current source.'
 }
 
 [[ $# -le 1 ]] || { usage >&2; exit 2; }
@@ -34,13 +34,13 @@ case "$mode" in
   *) usage >&2; exit 2 ;;
 esac
 
-command -v kubectl >/dev/null || fail '缺少 kubectl。'
+command -v kubectl >/dev/null || fail 'kubectl is required.'
 check_cluster() {
-  [[ "$(kubectl config current-context)" == "$context" ]] || fail '当前 Kubernetes context 不是 rancher-desktop；不会自动切换。'
-  "${k[@]}" get --raw=/readyz >/dev/null 2>&1 || fail 'Rancher Desktop Kubernetes /readyz 未通过；未执行集群变更。'
+  [[ "$(kubectl config current-context)" == "$context" ]] || fail 'The current Kubernetes context is not rancher-desktop. This script does not switch contexts.'
+  "${k[@]}" get --raw=/readyz >/dev/null 2>&1 || fail 'The Rancher Desktop Kubernetes /readyz check failed. No cluster changes were made.'
   local nodes
   nodes="$("${k[@]}" get nodes -o jsonpath='{range .items[*]}{.status.nodeInfo.architecture}{" "}{.status.nodeInfo.containerRuntimeVersion}{"\n"}{end}')"
-  [[ "$nodes" == 'arm64 docker://'* && "$nodes" != *$'\n'* ]] || fail '仅支持单节点 Rancher Desktop ARM64 Moby/Docker。'
+  [[ "$nodes" == 'arm64 docker://'* && "$nodes" != *$'\n'* ]] || fail 'Only single-node Rancher Desktop ARM64 with Moby/Docker is supported.'
 }
 case "$mode" in --install-operator|--init-secrets|--deploy-etcdkeeper|--deploy) check_cluster ;; esac
 
@@ -55,7 +55,7 @@ prepare_etcdkeeper() (
   trap 'rm -rf -- "$work"' EXIT
   curl -fsSL --max-time 90 "https://github.com/evildecay/etcdkeeper/releases/download/v0.7.8/$archive" -o "$work/$archive"
   actual=$(shasum -a 256 < "$work/$archive")
-  [[ ${actual%% *} == d0965a8e8d77432b9991c91f3b7e5a0673b3bb658274bf992a6751fecb44c117 ]] || fail 'etcdkeeper ARM64 发行包摘要不匹配。'
+  [[ ${actual%% *} == d0965a8e8d77432b9991c91f3b7e5a0673b3bb658274bf992a6751fecb44c117 ]] || fail 'The etcdkeeper ARM64 release archive digest does not match.'
   if [[ "$(docker --context "$context" image inspect --format '{{.Os}}/{{.Architecture}}' "$base_image" 2>/dev/null)" != linux/arm64 ]]; then
     docker --context "$context" pull --platform linux/arm64 "$base_image"
   fi
@@ -70,7 +70,7 @@ if [[ "$mode" == --init-secrets ]]; then
 fi
 
 if [[ "$mode" != --install-operator ]]; then
-  python3 -c 'import tomllib, yaml' >/dev/null 2>&1 || fail '部署检查需要 Python 3.11+ 和 PyYAML。'
+  python3 -c 'import tomllib, yaml' >/dev/null 2>&1 || fail 'Deployment checks require Python 3.11 or later and PyYAML.'
   base="$(kubectl kustomize "$workspace/deploy/base")"
   printf '%s\n' "$base" | "${verify[@]}" base
   if [[ "$mode" == --render-base ]]; then printf '%s\n' "$base"; exit 0; fi
@@ -96,24 +96,24 @@ chart_path() {
     tmp=$(mktemp "$cache/.chart.XXXXXXXX")
     if ! curl -fsSL --max-time 90 "https://github.com/GreptimeTeam/helm-charts/releases/download/$name/$name.tgz" -o "$tmp"; then
       rm -f "$tmp"
-      fail "无法下载官方 Chart：$name。"
+      fail "Could not download the official chart: $name."
     fi
     actual=$(shasum -a 256 < "$tmp")
-    if [[ ${actual%% *} != "$expected" ]]; then rm -f "$tmp"; fail "Chart 摘要不匹配：$name。"; fi
+    if [[ ${actual%% *} != "$expected" ]]; then rm -f "$tmp"; fail "Chart digest mismatch: $name."; fi
     mv "$tmp" "$path"
   fi
   actual=$(shasum -a 256 < "$path")
-  [[ ${actual%% *} == "$expected" ]] || fail "Chart 缓存摘要不匹配：$name。"
+  [[ ${actual%% *} == "$expected" ]] || fail "Cached chart digest mismatch: $name."
   printf '%s\n' "$path"
 }
 
-command -v helm >/dev/null || fail '缺少 Helm。'
+command -v helm >/dev/null || fail 'Helm is required.'
 if [[ "$mode" == --install-operator ]]; then
   op=(kubectl --context "$context" --namespace "$operator_ns" --request-timeout=30s)
   existing=$("${op[@]}" get "deployment/$operator_deployment" --ignore-not-found -o name)
   if [[ -z "$existing" ]]; then
     crds=$("${k[@]}" get crd --ignore-not-found greptimedbclusters.greptime.io greptimedbstandalones.greptime.io -o name)
-    [[ -z "$crds" ]] || fail '已存在 GreptimeDB CRD；不会覆盖或接管，请先核对既有 Operator。'
+    [[ -z "$crds" ]] || fail 'GreptimeDB CRDs already exist. This script will not replace or take ownership of them. Check the existing Operator first.'
     chart=$(chart_path greptimedb-operator-1.3.0 8e9def2b500e1bdc950a4c4f3ab1b8618495c9e22ba0400b33a2bd82cf4510b6)
     helm install "$operator_release" "$chart" --namespace "$operator_ns" --create-namespace --kube-context "$context" --wait --timeout 4m
   fi
@@ -130,21 +130,21 @@ rendered=$(helm template "$release" "$chart" --namespace "$namespace" --no-hooks
 printf '%s\n' "$rendered" | "${verify[@]}" chart
 case "$mode" in
   --render-community) printf '%s\n' "$rendered"; exit 0 ;;
-  --preflight) printf '社区 Chart 1.3.5（GreptimeDB v1.3.2）与基础清单渲染校验通过；未部署。\n'; exit 0 ;;
+  --preflight) printf 'Rendered and validated community chart 1.3.5 (GreptimeDB v1.3.2) and the base manifests. Nothing was deployed.\n'; exit 0 ;;
 esac
 
 "${k[@]}" get storageclass local-path -o name >/dev/null
-"${k[@]}" wait --for=condition=Established customresourcedefinition/greptimedbclusters.greptime.io --timeout=30s >/dev/null || fail '先运行 --install-operator。'
+"${k[@]}" wait --for=condition=Established customresourcedefinition/greptimedbclusters.greptime.io --timeout=30s >/dev/null || fail 'Run --install-operator first.'
 op=(kubectl --context "$context" --namespace "$operator_ns" --request-timeout=30s)
 operator_image=$("${op[@]}" get "deployment/$operator_deployment" -o jsonpath='{.spec.template.spec.containers[?(@.name=="greptimedb-operator")].image}')
-[[ "$operator_image" == docker.io/greptime/greptimedb-operator:v1.3.0 ]] || fail 'Operator 镜像不是固定版本 v1.3.0。'
+[[ "$operator_image" == docker.io/greptime/greptimedb-operator:v1.3.0 ]] || fail 'The Operator image does not match the pinned version v1.3.0.'
 "${op[@]}" rollout status "deployment/$operator_deployment" --timeout=90s
-"${k[@]}" get secret rustfs-admin greptime-rustfs-s3 greptime-frontend-auth greptime-client greptime-grafana -o name >/dev/null || fail '先运行 --init-secrets 或按相同命名手动准备 Secret。'
+"${k[@]}" get secret rustfs-admin greptime-rustfs-s3 greptime-frontend-auth greptime-client greptime-grafana -o name >/dev/null || fail 'Run --init-secrets first or create the Secrets manually with the same names.'
 
 unset DOCKER_HOST DOCKER_CONTEXT
 for module in gateway-service inventory-service payment-service; do
   [[ "$(docker --context "$context" image inspect --format '{{.Os}}/{{.Architecture}}' "greptimedb-demo/$module:local" 2>/dev/null)" == linux/arm64 ]] ||
-    fail "缺少本地 ARM64 应用镜像 $module；先运行 scripts/build-all.sh 和 scripts/import-images.sh。"
+    fail "Missing local ARM64 app image for $module. Run scripts/build-all.sh and scripts/import-images.sh first."
 done
 printf '%s\n' "$rendered" | "${k[@]}" apply --dry-run=server --validate=strict -f - >/dev/null
 local_image() {
@@ -184,4 +184,4 @@ for deployment in otel-collector component-log-collector rustfs-telemetry busine
 done
 prepare_etcdkeeper
 deploy_etcdkeeper
-printf '社区集群部署完成；按 README 建立回环端口转发并运行 scripts/verify-e2e.sh。\n'
+printf '%s\n' 'Community cluster deployed. Run python3 -B scripts/port-forward-consoles.py to set up loopback port forwarding, then run scripts/verify-e2e.sh.'

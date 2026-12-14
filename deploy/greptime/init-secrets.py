@@ -22,18 +22,19 @@ def main():
     }
     names = subprocess.check_output([*KUBECTL, 'get', 'secret', *configurations, '--ignore-not-found', '-o', 'name'], text=True).splitlines()
     if len(names) == len(configurations):
-        print('保留五个已存在的 Demo Secret；未更改凭据。')
+        print('Kept all five existing demo Secrets. Credentials were not changed.')
         return
     if names:
-        sys.exit('检测到部分 Demo Secret 已存在，未修改。请先补齐对应 Secret；数据库账号需与 passwd 一致。')
+        sys.exit('Some demo Secrets already exist; nothing was changed. Create the missing Secrets first. '
+                 'The database credentials must match passwd.')
     objects = [{'apiVersion': 'v1', 'kind': 'Secret', 'metadata': {'name': name, 'namespace': NAMESPACE},
                 'type': 'Opaque', 'data': {key: base64.b64encode(value.encode()).decode() for key, value in fields.items()}}
                for name, fields in configurations.items()]
     result = subprocess.run([*KUBECTL, 'create', '-f', '-'], input=json.dumps({'apiVersion': 'v1', 'kind': 'List', 'items': objects}),
                             text=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     if result.returncode:
-        sys.exit('Demo Secret 创建未全部成功；请只检查对象名称，不要输出内容。')
-    print('五个 Demo Secret 已创建，未输出凭据。')
+        sys.exit('Not all demo Secrets were created. Check only object names; do not print their contents.')
+    print('Created all five demo Secrets without printing credentials.')
 
 
 if __name__ == '__main__':

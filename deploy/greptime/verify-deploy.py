@@ -205,8 +205,8 @@ if __name__ == '__main__':
         main()
     except ValueError as exc:
         # Do not propagate parser exception excerpts (they may contain manifest data).
-        print('部署契约校验失败：' + (str(exc) if type(exc) is ValueError else '无法解析配置'), file=sys.stderr)
+        print('Deployment validation failed: ' + (str(exc) if type(exc) is ValueError else 'Unable to parse configuration'), file=sys.stderr)
         sys.exit(1)
     except (KeyError, IndexError, TypeError, AttributeError, yaml.YAMLError):
-        print('部署契约校验失败：清单缺少必需字段或格式无效。', file=sys.stderr)
+        print('Deployment validation failed: Manifest has missing required fields or an invalid format.', file=sys.stderr)
         sys.exit(1)

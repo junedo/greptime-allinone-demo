@@ -55,13 +55,13 @@ public class PaymentChargeService {
                 } catch (RuntimeException ex) {
                     incrementRequestCounter(scenario, "error");
                     emitEvent("payment.attempt.failed", scenario, Severity.WARN);
-                    log.warn("支付扣款失败, orderId={}, scenario={}, error={}", request.orderId(), scenario, ex.getMessage());
+                    log.warn("Payment charge failed, orderId={}, scenario={}, error={}", request.orderId(), scenario, ex.getMessage());
                     throw ex;
                 }
                 var paymentId = "pay-" + request.orderId();
                 incrementRequestCounter(scenario, "success");
                 emitEvent("payment.attempt.completed", scenario, Severity.INFO);
-                log.info("支付扣款成功, paymentId={}, amount={}, currency={}", paymentId, request.totalAmount(), request.currency());
+                log.info("Payment charged, paymentId={}, amount={}, currency={}", paymentId, request.totalAmount(), request.currency());
                 return new PaymentChargeResponse(
                         request.requestId(),
                         paymentId,
@@ -97,18 +97,18 @@ public class PaymentChargeService {
             }
             case PAYMENT_FAIL -> {
                 observation.event(Observation.Event.of("payment.failure.injected"));
-                throw new DemoScenarioException("payment_failure", "支付服务按场景触发失败");
+                throw new DemoScenarioException("payment_failure", "The demo scenario triggered a payment service failure");
             }
             case PAYMENT_RETRY -> {
                 if (retriedOrders.add(request.orderId())) {
                     observation.event(Observation.Event.of("payment.retry.triggered"));
-                    throw new DemoScenarioException("payment_retry_once", "支付服务首次尝试失败，等待重试");
+                    throw new DemoScenarioException("payment_retry_once", "The first payment attempt failed; retry required");
                 }
             }
             case RANDOM_FAILURE -> {
                 if (ThreadLocalRandom.current().nextInt(10) < 3) {
                     observation.event(Observation.Event.of("payment.random.failure"));
-                    throw new DemoScenarioException("payment_random_failure", "支付服务随机失败");
+                    throw new DemoScenarioException("payment_random_failure", "Random payment service failure");
                 }
             }
             default -> {
@@ -118,7 +118,7 @@ public class PaymentChargeService {
 
     private void incrementRequestCounter(String scenario, String result) {
         Counter.builder("demo.payment.requests")
-                .description("支付扣款请求总数")
+                .description("Total payment charge requests")
                 .tag("scenario", scenario)
                 .tag("result", result)
                 .register(meterRegistry)
@@ -127,7 +127,7 @@ public class PaymentChargeService {
 
     private Timer chargeTimer(String scenario) {
         return Timer.builder("demo.payment.duration")
-                .description("支付扣款请求耗时")
+                .description("Payment charge request duration")
                 .publishPercentileHistogram()
                 .tag("scenario", scenario)
                 .register(meterRegistry);
@@ -138,7 +138,7 @@ public class PaymentChargeService {
             Thread.sleep(millis);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
-            throw new DemoScenarioException("payment_interrupted", "支付服务延迟模拟被中断");
+            throw new DemoScenarioException("payment_interrupted", "Simulated payment service delay interrupted");
         }
     }
 }

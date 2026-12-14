@@ -65,12 +65,12 @@ public class CheckoutOrchestrator {
                 } catch (RuntimeException ex) {
                     incrementRequestCounter(scenario, "error");
                     emitEvent("checkout.failed", scenario, Severity.WARN);
-                    log.warn("下单请求处理失败, orderId={}, scenario={}, error={}", request.orderId(), scenario, ex.getMessage());
+                    log.warn("Checkout request failed, orderId={}, scenario={}, error={}", request.orderId(), scenario, ex.getMessage());
                     throw ex;
                 }
                 incrementRequestCounter(scenario, "success");
                 emitEvent("checkout.completed", scenario, Severity.INFO);
-                log.info("下单请求处理完成, orderId={}, reservationId={}, paymentId={}",
+                log.info("Checkout request completed, orderId={}, reservationId={}, paymentId={}",
                         request.orderId(), response.reservationId(), response.paymentId());
                 return response;
             });
@@ -80,7 +80,7 @@ public class CheckoutOrchestrator {
     }
 
     private CheckoutResponse performCheckout(CheckoutRequest request, RequestContextSnapshot context, Observation observation) {
-        log.info("开始处理下单请求, orderId={}, scenario={}", request.orderId(), request.scenario());
+        log.info("Processing checkout request, orderId={}, scenario={}", request.orderId(), request.scenario());
         observation.event(Observation.Event.of("inventory.reserve.start"));
         var inventoryResponse = inventoryServiceClient.reserve(new InventoryReservationRequest(
                 context.requestId(),
@@ -130,7 +130,7 @@ public class CheckoutOrchestrator {
 
     private void incrementRequestCounter(String scenario, String result) {
         Counter.builder("demo.checkout.requests")
-                .description("网关下单请求总数")
+                .description("Total gateway checkout requests")
                 .tag("scenario", scenario)
                 .tag("result", result)
                 .register(meterRegistry)
@@ -139,7 +139,7 @@ public class CheckoutOrchestrator {
 
     private Timer checkoutTimer(String scenario) {
         return Timer.builder("demo.checkout.duration")
-                .description("网关下单请求耗时")
+                .description("Gateway checkout request duration")
                 .publishPercentileHistogram()
                 .tag("scenario", scenario)
                 .register(meterRegistry);

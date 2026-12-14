@@ -2,16 +2,16 @@
 set -euo pipefail
 
 if [[ ${1:-} == --help ]]; then
-  printf '%s\n' '用法: traffic-scenarios.sh [网关 URL] [场景] [次数]' \
-    '默认 http://127.0.0.1:18080 normal 1；random_failure 与 burst 仅显式执行。' \
-    '输出响应头（含 X-Trace-Id）、HTTP 状态及 JSON 正文；受控失败响应也保留。'
+  printf '%s\n' 'Usage: traffic-scenarios.sh [gateway URL] [scenario] [count]' \
+    'Defaults: http://127.0.0.1:18080 normal 1. Specify random_failure or burst explicitly to run them.' \
+    'Prints response headers (including X-Trace-Id), HTTP status, and JSON body, even for controlled failures.'
   exit 0
 fi
-(( $# <= 3 )) || { printf '参数过多\n' >&2; exit 2; }
+(( $# <= 3 )) || { printf 'Too many arguments\n' >&2; exit 2; }
 base_url="${1:-${GATEWAY_URL:-http://127.0.0.1:18080}}"
 scenario="${2:-normal}"
 count="${3:-1}"
-[[ $count =~ ^[1-9][0-9]{0,3}$ ]] || { printf '次数须为 1–9999\n' >&2; exit 2; }
+[[ $count =~ ^[1-9][0-9]{0,3}$ ]] || { printf 'Count must be between 1 and 9999\n' >&2; exit 2; }
 
 trigger_once() {
   curl -sS -i --max-time 30 --get --data-urlencode "scenario=$1" \
@@ -43,5 +43,5 @@ case "$scenario" in
       (( rc == 0 )) || exit 1
     done
     ;;
-  *) printf '不支持的场景: %s\n' "$scenario" >&2; exit 2 ;;
+  *) printf 'Unsupported scenario: %s\n' "$scenario" >&2; exit 2 ;;
 esac

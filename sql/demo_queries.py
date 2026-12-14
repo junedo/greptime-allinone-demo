@@ -15,7 +15,7 @@ def template(name):
         return buckets
     if name == 'bucket_traces':
         return buckets.split(BUCKET_OUTPUT, 1)[0] + (SQL / '03_bucket_traces.sql').read_text(encoding='utf-8')
-    raise ValueError(f'未知查询：{name}')
+    raise ValueError(f'Unknown query: {name}')
 
 
 def substitute(query, **expressions):
@@ -32,5 +32,5 @@ def render(name, **params):
         elif key in {'service', 'scenario'} and re.fullmatch(r'[a-z0-9_-]+', value):
             expressions[key] = f"'{value}'"
         else:
-            raise ValueError(f'无效 SQL 参数：{key}')
+            raise ValueError(f'Invalid SQL parameter: {key}')
     return substitute(template(name), **expressions)

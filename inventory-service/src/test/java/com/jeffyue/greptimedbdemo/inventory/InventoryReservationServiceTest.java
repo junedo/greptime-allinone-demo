@@ -38,7 +38,7 @@ class InventoryReservationServiceTest {
                 "req-2", "order-2", "product-2", 1, DemoScenario.INVENTORY_FAIL, "demo-user"
         )))
                 .isInstanceOf(DemoScenarioException.class)
-                .hasMessageContaining("库存服务按场景触发失败");
+                .hasMessageContaining("The demo scenario triggered an inventory service failure");
 
         assertThat(meterRegistry.get("demo.inventory.requests").tag("scenario", "inventory_fail").tag("result", "error").counter().count())
                 .isEqualTo(1.0d);

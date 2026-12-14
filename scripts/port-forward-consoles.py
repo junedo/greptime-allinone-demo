@@ -14,25 +14,25 @@ NAMESPACE = 'greptime-allinone-demo'
 KUBECTL = ['kubectl', '--context', CONTEXT, '-n', NAMESPACE]
 
 CONSOLE_PARAMS = {
-    'Grafana': 'grafanaPort', 'GreptimeDB Dashboard': 'greptimePort', 'Spring Boot 库存': 'inventoryPort',
-    'Spring Boot 支付': 'paymentPort', 'RustFS 控制台': 'rustfsConsolePort', 'RustFS S3 API': 'rustfsApiPort',
-    'Collector OTLP/HTTP': 'collectorOtlpPort', 'Collector 健康': 'collectorHealthPort',
-    'Collector 指标': 'collectorMetricsPort', 'etcd 健康': 'etcdPort',
+    'Grafana': 'grafanaPort', 'GreptimeDB Dashboard': 'greptimePort', 'Spring Boot Inventory': 'inventoryPort',
+    'Spring Boot Payment': 'paymentPort', 'RustFS Console': 'rustfsConsolePort', 'RustFS S3 API': 'rustfsApiPort',
+    'Collector OTLP/HTTP': 'collectorOtlpPort', 'Collector Health': 'collectorHealthPort',
+    'Collector Metrics': 'collectorMetricsPort', 'etcd Health': 'etcdPort',
 }
 
 ENDPOINTS = (
     ('Grafana', 'svc/grafana', 3000, 13000, '/login'),
     ('GreptimeDB Dashboard', 'svc/greptime-frontend', 4000, 14000, '/dashboard/'),
-    ('Spring Boot 网关', 'svc/gateway-service', 8080, 18080, '/'),
-    ('Spring Boot 库存', 'svc/inventory-service', 8081, 18081, '/actuator/health'),
-    ('Spring Boot 支付', 'svc/payment-service', 8082, 18082, '/actuator/health'),
-    ('RustFS 控制台', 'deploy/rustfs', 9001, 19001, '/rustfs/console/'),
+    ('Spring Boot Gateway', 'svc/gateway-service', 8080, 18080, '/'),
+    ('Spring Boot Inventory', 'svc/inventory-service', 8081, 18081, '/actuator/health'),
+    ('Spring Boot Payment', 'svc/payment-service', 8082, 18082, '/actuator/health'),
+    ('RustFS Console', 'deploy/rustfs', 9001, 19001, '/rustfs/console/'),
     ('RustFS S3 API', 'svc/rustfs', 9000, 19000, '/health/ready'),
     ('Collector OTLP/HTTP', 'svc/otel-collector', 4318, 14318, '/v1/traces'),
-    ('Collector 健康', 'deploy/otel-collector', 13133, 13133, '/'),
-    ('Collector 指标', 'deploy/otel-collector', 8888, 18888, '/metrics'),
-    ('etcd 健康', 'svc/etcd', 2379, 12379, '/health'),
-    ('etcdkeeper（只读）', 'svc/etcdkeeper', 8080, 12380, '/etcdkeeper/'),
+    ('Collector Health', 'deploy/otel-collector', 13133, 13133, '/'),
+    ('Collector Metrics', 'deploy/otel-collector', 8888, 18888, '/metrics'),
+    ('etcd Health', 'svc/etcd', 2379, 12379, '/health'),
+    ('etcdkeeper (read-only)', 'svc/etcdkeeper', 8080, 12380, '/etcdkeeper/'),
 )
 
 
@@ -82,7 +82,7 @@ def forward(target, remote, preferred):
         messages = queue.Queue(maxsize=64)
         threading.Thread(target=read_output, args=(proc, messages), daemon=True).start()
         deadline = time.monotonic() + 15
-        error = 'port-forward 启动超时'
+        error = 'Timed out starting port forwarding'
         keep = False
         try:
             while time.monotonic() < deadline:
@@ -103,15 +103,15 @@ def forward(target, remote, preferred):
                 stop(proc)
         if 'address already in use' not in error:
             raise RuntimeError(f'{target}: {error}')
-    raise RuntimeError(f'{target}: 从 {preferred} 起的 50 个本地端口均不可用')
+    raise RuntimeError(f'{target}: None of the 50 local ports starting at {preferred} are available')
 
 
 def main():
     if sys.argv[1:] == ['--help']:
-        print('用法：python3 scripts/port-forward-consoles.py；仅绑定 127.0.0.1，自动跳过冲突端口。')
+        print('Usage: python3 -B scripts/port-forward-consoles.py. Binds only to 127.0.0.1 and skips ports already in use.')
         return 0
     if sys.argv[1:]:
-        print('请使用 --help 查看用法。', file=sys.stderr)
+        print('Use --help for usage information.', file=sys.stderr)
         return 2
     try:
         subprocess.run([*KUBECTL, '--request-timeout=8s', 'get', '--raw=/readyz'],
@@ -124,21 +124,21 @@ def main():
                 stack.callback(stop, proc)
                 processes.append((name, proc))
                 local_ports[name] = port
-                change = f'（首选端口 {preferred} 被占用）' if preferred != port else ''
+                change = f'(preferred port {preferred} is in use)' if preferred != port else ''
                 print(f'{name}\t http://127.0.0.1:{port}{path} {change}', flush=True)
-            gateway = local_ports['Spring Boot 网关']
+            gateway = local_ports['Spring Boot Gateway']
             query = urlencode({param: local_ports[name] for name, param in CONSOLE_PARAMS.items()})
-            print(f'网关首页（使用实际端口）\t http://127.0.0.1:{gateway}/?{query}', flush=True)
-            print('所有转发已建立；按 Ctrl-C 关闭。', flush=True)
+            print(f'Gateway home page (with assigned ports)\t http://127.0.0.1:{gateway}/?{query}', flush=True)
+            print('All port forwards are ready. Press Ctrl-C to stop them.', flush=True)
             while True:
                 for name, proc in processes:
                     if proc.poll() is not None:
-                        raise RuntimeError(f'{name} 的端口转发已退出，请重新运行脚本')
+                        raise RuntimeError(f'Port forwarding for {name} stopped. Rerun this script.')
                 time.sleep(1)
     except KeyboardInterrupt:
         return 0
     except (OSError, RuntimeError, subprocess.SubprocessError) as error:
-        print(f'端口转发失败：{error}', file=sys.stderr)
+        print(f'Port forwarding failed: {error}', file=sys.stderr)
         return 1
 
 

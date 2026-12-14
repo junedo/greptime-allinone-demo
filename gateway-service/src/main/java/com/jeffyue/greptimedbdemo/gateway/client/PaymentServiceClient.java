@@ -60,14 +60,14 @@ public class PaymentServiceClient {
 
     @Recover
     public PaymentChargeResponse recover(HttpServerErrorException.BadGateway ex, PaymentChargeRequest request) {
-        log.warn("支付下游重试耗尽, orderId={}, error={}", request.orderId(), ex.getMessage());
+        log.warn("Payment service retries exhausted, orderId={}, error={}", request.orderId(), ex.getMessage());
         throw new DemoScenarioException(
-                "payment_bad_gateway", "支付服务重试耗尽", ex);
+                "payment_bad_gateway", "Payment service retries exhausted", ex);
     }
 
     @Recover
     public PaymentChargeResponse recover(ResourceAccessException ex, PaymentChargeRequest request) {
-        log.warn("支付下游访问失败且重试耗尽, orderId={}, error={}", request.orderId(), ex.getMessage());
+        log.warn("Could not reach the payment service after all retries, orderId={}, error={}", request.orderId(), ex.getMessage());
         throw ex;
     }
 }

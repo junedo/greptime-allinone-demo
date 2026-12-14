@@ -53,7 +53,7 @@ public class RequestContextFilter extends OncePerRequestFilter {
             filterChain.doFilter(request, response);
         } finally {
             var durationMs = (System.nanoTime() - startNanos) / 1_000_000;
-            log.info("请求处理完成, method={}, path={}, status={}, duration_ms={}",
+            log.info("Request completed, method={}, path={}, status={}, duration_ms={}",
                     request.getMethod(), request.getRequestURI(), response.getStatus(), durationMs);
             RequestContextHolder.clear();
             MDC.remove("request_id");

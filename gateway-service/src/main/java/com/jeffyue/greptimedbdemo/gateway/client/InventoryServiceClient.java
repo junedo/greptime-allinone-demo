@@ -39,7 +39,7 @@ public class InventoryServiceClient {
                     .body(request)
                     .retrieve()
                     .onStatus(status -> status.value() == 502, (httpRequest, httpResponse) -> {
-                        throw new DemoScenarioException("inventory_bad_gateway", "库存服务未能完成预留");
+                        throw new DemoScenarioException("inventory_bad_gateway", "The inventory service could not complete the reservation");
                     })
                     .body(InventoryReservationResponse.class);
             observation.event(Observation.Event.of("inventory.http.response"));

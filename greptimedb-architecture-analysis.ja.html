@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GreptimeDB のアーキテクチャと仕組み：ワイドテーブルから横断分析まで</title>
+<style>
+:root{color-scheme:light;--paper:#fff;--bg:#f6f2ff;--ink:#251a38;--muted:#5c4d71;--line:#e0d5f4;--brand:#8322ff;--brand-ink:#6518b4;--accent:#b9502a;--soft:#f1e8ff;--heading:#301750;--tint:#faf6ff;--stripe:#fcfaff;--code:#291344;--on-deep:#f7efff}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.76 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}a{color:var(--brand-ink);text-underline-offset:3px;overflow-wrap:anywhere}a:focus-visible,summary:focus-visible,.scroll:focus-visible{outline:3px solid var(--brand);outline-offset:3px}code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}code{font-size:.9em;overflow-wrap:anywhere}.wrap{width:min(1250px,100%);margin:auto;padding:0 30px}.hero{color:#fff;background:linear-gradient(117deg,#26103e,#501491 58%,#701bda);padding:54px 0 70px}.hero h1{font-size:clamp(33px,5.2vw,61px);line-height:1.16;margin:10px 0 15px;letter-spacing:-.035em}.hero p{max-width:840px;margin:0;color:var(--on-deep);font-size:17px}.kicker,.eyebrow{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}.kicker{color:#e2c6ff}.meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}.meta span{border:1px solid #e7ceff85;border-radius:20px;padding:3px 10px;font-size:12px;color:var(--on-deep)}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;margin-top:-32px}.stat,.toc,section{background:var(--paper);border:1px solid var(--line);border-radius:15px;box-shadow:0 10px 24px #3a175a12}.stat{padding:12px 16px;line-height:1.45}.stat strong{font-size:clamp(19px,3vw,33px);color:var(--brand);display:block;font-variant-numeric:tabular-nums}.stat span{color:var(--muted);font-size:13px}.layout{display:grid;grid-template-columns:180px minmax(0,1fr);gap:18px;margin:20px 0 30px}.toc{position:sticky;top:14px;align-self:start;padding:9px}.toc strong,.toc a{padding:5px 8px;display:block}.toc a{text-decoration:none}.toc a:hover{background:var(--soft);border-radius:7px}section{padding:20px 24px;margin:0 0 14px;scroll-margin-top:13px}section h2{font-size:clamp(21px,3vw,30px);line-height:1.3;margin:5px 0 9px;color:var(--heading)}h3{margin:19px 0 6px;color:var(--heading);font-size:18px}.eyebrow{color:var(--brand-ink)}p{margin:6px 0 11px}ul,ol{padding-left:1.4rem;margin:8px 0 12px}li+li{margin-top:5px}.lineage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}.node{background:var(--tint);border:1px solid var(--line);border-radius:9px;padding:10px;overflow-wrap:anywhere}.node b{color:var(--brand-ink)}.callout{border-left:4px solid var(--brand);background:var(--soft);padding:9px 12px;border-radius:0 8px 8px 0}.warn{border-color:var(--accent);background:#fff2ea}.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:9px;margin:10px 0}table{width:100%;border-collapse:collapse;text-align:left}caption{background:var(--tint);padding:7px 10px;text-align:left;color:var(--muted);font-size:13px}th,td{padding:7px 10px;vertical-align:top;border-bottom:1px solid #ede5f7}thead th{color:var(--heading);background:var(--soft)}tbody tr:last-child>*{border-bottom:0}tbody tr:nth-child(even){background:var(--stripe)}.rule{color:var(--muted);font-size:13px}.src{font-size:12.5px;color:var(--muted)}.src a{margin-right:8px}.src a:last-child{margin-right:0}pre{background:var(--code);color:var(--on-deep);line-height:1.58;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;padding:11px 13px;border-radius:9px;margin:10px 0}pre code{font-size:1em}details{border:1px solid var(--line);border-radius:9px;background:var(--stripe);margin:10px 0;padding:7px 10px}summary{cursor:pointer;font-weight:750;color:var(--brand-ink)}footer{color:var(--muted);padding:0 0 20px;font-size:13px}.skip{position:absolute;left:12px;top:-200px;background:#fff;padding:5px;z-index:5}.skip:focus{top:10px}
+main{min-width:0}
+@media(max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}.toc{display:flex;flex-wrap:wrap;position:static;align-items:center}.wrap{padding:0 18px}}@media(max-width:600px){.wrap{padding:0 11px}.hero{padding:35px 0 58px}.hero p{font-size:15px}.stats{gap:5px}.stat{padding:8px}.lineage{grid-template-columns:1fr}section{padding:15px 11px}.layout{gap:10px}table{font-size:13px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}@media print{body,.hero{background:white;color:var(--ink)}.hero p,.kicker,.meta span{color:var(--ink)}.meta span{border-color:#aaa}.hero{padding:8px 0}.stats{margin-top:0}.toc,.skip{display:none}.layout{display:block}.stat,section{box-shadow:none}.wrap{padding:0}.scroll{overflow:visible}pre{background:var(--bg);color:var(--ink)}tr,pre,.callout{break-inside:avoid}h2,h3{break-after:avoid}}
+</style>
+</head>
+<body>
+<a class="skip" href="#overview">本文へ移動</a>
+<header class="hero"><div class="wrap">
+  <div class="kicker">Architecture analysis · GreptimeDB v1.3.2</div>
+  <h1>ワイドテーブルから横断分析まで</h1>
+  <p>GreptimeDB の固定バージョンのソースコードと注文処理デモを使い、1 件のメトリクスサンプル、1 件のスパン、1 件のログが、書き込みプロトコルからストレージへどう流れ、メタデータによるルーティングと SQL を通じてどう一つの調査につながるかを追います。</p>
+  <div class="meta"><span>オープンソースの Community Edition v1.3.2</span><span>Rancher Desktop：1 Frontend / 1 Metasrv / 2 Datanode</span><span>ソースコード・実測・推論を区別して記載</span><span>2026-12-13 · ローカルでの読み取り専用検証</span></div>
+</div></header>
+<div class="wrap">
+  <div class="stats" aria-label="3 つの実測結果">
+    <div class="stat"><strong>1,383 → 3</strong><span>今回のカタログにある論理メトリクステーブル数 → 共有物理メトリクステーブル数</span></div>
+    <div class="stat"><strong>16 → 1</strong><span>同じ時間範囲でトレース ID を指定した際の、計画上の対象 Region 数</span></div>
+    <div class="stat"><strong>10 / 2</strong><span>トレース例のスパン数 / 照合できた業務イベント数</span></div>
+  </div>
+  <div class="layout">
+  <nav class="toc" aria-label="文書の目次"><strong>目次</strong><a href="#overview">01 アーキテクチャ概要</a><a href="#wide">02 2 種類のワイドテーブル</a><a href="#mito">03 Mito のストレージ</a><a href="#meta">04 メタデータの構造</a><a href="#query">05 横断分析</a><a href="#tradeoffs">06 効率化と限界</a><a href="#repro">07 再検証の手順</a></nav>
+  <main>
+  <section id="overview"><div class="eyebrow">01 / SYSTEM</div><h2>All-in-One が統一するのはテーブルモデルと実行スタックであり、すべてのデータを一つのテーブルに入れるわけではない</h2>
+    <p>GreptimeDB は各シグナルを、時間インデックス、タグ（Tag）、フィールド（Field）を持つテーブルとして表現します。<strong>書き込みではシグナルに応じてテーブルとレイアウトを選び、読み取りでは共通の SQL 実行フレームワークで関連付けます。</strong>ログとトレースはそれぞれ独立したイベントテーブルです。共有の物理ワイドテーブルを使うのは、数百から数千に及ぶ小規模なメトリクステーブルです。データの各バッチをどの Region に送るかはルーティングで決まり、Grafana やログの名前では決まりません。</p>
+    <div class="lineage">
+      <div class="node"><b>Frontend · プロトコルと計画</b><br>OTLP、Remote Write、SQL、PromQL。テーブルとパーティションルールを解決し、書き込みをグループ化してクエリを計画します。</div>
+      <div class="node"><b>Metasrv · コントロールプレーン</b><br>テーブル定義、Region のルート、調整用の状態を etcd に保存します。ハートビートを受信し、無効化やライフサイクル管理の指示を送ります。</div>
+      <div class="node"><b>Datanode · データプレーン</b><br>Region への書き込みとスキャンを実行します。Mito が WAL、メモリ、SST を管理し、その上で Metric Engine がメトリクスの物理ストレージを共有します。</div>
+    </div>
+<pre aria-label="データと制御の流れ">アプリ / メイン Collector ──OTLP──────────┐
+運用メトリクス / メイン Collector ──OTLP──┼──→ Frontend ──パーティションとルーティング──→ Datanode
+RustFS / 専用 Prometheus ─Remote Write────┘         │                                         ├─ ローカル WAL PVC
+Grafana ──SQL / PromQL──────────────────────────────┘                                         └─ SST、インデックス、Manifest → RustFS S3
+                                                    └···テーブルとルートのキャッシュ··· Metasrv → etcd</pre>
+    <p class="rule">3 つの業務サービスのデータは <code>public</code> に、メインの Collector がスクレイプした運用メトリクスは <code>ops</code> に書き込まれます。RustFS のメトリクスは専用の Prometheus を経由して <code>rustfs</code> に書き込まれます。コンポーネントログは filelog または RustFS のネイティブ OTLP 経由で <code>public.demo_component_logs</code> に書き込まれます。専用の Prometheus は引き続き一時バッファリングとレコーディングルールの実行を担いますが、Grafana が最終的にクエリする際のデータソースではありません。詳しくは <a href="README.ja.md">デモの README</a> を参照してください。</p>
+    <div class="src">ソースコード：<a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/operator/src/req_convert/common/partitioner.rs#L139-L155">行から Region へ</a><a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/operator/src/write_dispatcher.rs#L603-L640">Region からリーダーへ</a> · <a href="https://docs.greptime.cn/contributor-guide/metasrv/overview/">Metasrv の設計</a></div>
+  </section>
+  <section id="wide"><div class="eyebrow">02 / TABLE MODEL</div><h2>2 種類のワイドテーブル：1 行で文脈を保持する方式と、複数テーブルで物理列を共有する方式</h2>
+    <div class="scroll" tabindex="0" role="region" aria-label="3 種類のシグナルのテーブルモデル"><table><thead><tr><th scope="col">シグナル / デモ</th><th scope="col">1 行が表すもの</th><th scope="col">列とキー</th><th scope="col">物理レイアウト</th></tr></thead><tbody>
+      <tr><th scope="row">ログ <code>demo_logs</code> / <code>demo_component_logs</code></th><td>1 件の OTLP LogRecord</td><td>ナノ秒精度の時間インデックス。本文、レベル、2 種類の ID はフィールドです。リソース、スコープ、ログの属性は JSON で保持します。ログの既定の TAG は <code>service_name</code> と <code>scope_name</code> で、コンポーネントログのテーブルでは <code>log_source</code> も抽出します。</td><td>2 つの独立した Mito 追記専用テーブル。本文には全文インデックス、<code>trace_id</code> には Bloom スキップインデックスがあります。</td></tr>
+      <tr><th scope="row">Trace V1 <code>demo_traces</code></th><td>1 件のスパン（トレース全体ではない）</td><td>ナノ秒精度の開始・終了時刻、所要時間、親子の ID。<code>service_name</code> は TAG、<code>span_attributes.scenario</code> などは展開された Field です。イベントとリンクは JSON で保持します。</td><td>独立した Mito 追記専用テーブル。<code>trace_id</code> はパーティション列とスキップインデックスの対象列を兼ねますが、<strong>主キーの TAG ではありません</strong>。</td></tr>
+      <tr><th scope="row">メトリクス <code>demo_checkout_requests_total</code></th><td>ある時系列の 1 時点のサンプル</td><td>ミリ秒精度の時間インデックス、数値列。<code>service</code>、<code>scenario</code>、<code>result</code>、<code>instance_id</code> などが TAG です。</td><td>Metric Engine の論理テーブル。複数のメトリクスのサンプルは <code>public.greptime_physical_table</code> を共有し、各行に所属する論理テーブルを示す情報を持ちます。</td></tr>
+    </tbody></table></div>
+    <h3>イベントのワイドテーブル：必要な情報を列にし、属性をすべて展開するわけではない</h3>
+    <p>ログでは、よく使う項目をそのままフィルターや JOIN に使えるフィールドにし、利用頻度の低い属性は JSON に残します。必要に応じて <code>x-greptime-log-extract-keys</code> で属性を列として抽出します。一方、Trace V1 は属性をプレフィックス付きの型付き列に展開し、出現しない属性は NULL とします。ルールに従って列を追加できますが、あらゆる型の衝突を自動変換できるわけではありません。<code>append_mode=true</code> はイベントを保持するための選択で、同じサービスの同時刻の 2 件のレコードを 1 件の更新として扱いません。このプロジェクトでは Trace V2 の JSON2 属性モデルは使っていません。</p>
+    <div class="src">ソースコード：<a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/servers/src/otlp/logs.rs#L211-L359">ログの固定列</a><a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/servers/src/otlp/logs.rs#L559-L675">属性の抽出</a><a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/servers/src/otlp/trace/v1.rs#L426-L468">Trace V1 の属性展開</a><a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/operator/src/insert.rs#L1283-L1327">トレースのパーティションとインデックス</a></div>
+    <h3>メトリクスの物理ワイドテーブル：メトリクスごとにファイルを作らず、Region のレイアウトを共有</h3>
+<pre aria-label="メトリクスのマッピングの概略">public.demo_checkout_requests_total  #1571 ─┐
+同じ DB のほかの論理メトリクステーブル      ├→ public.greptime_physical_table #1418
+                                             ├─ Mito データグループ 0：時刻、値、共有 TAG、内部キー
+                                             └─ Mito メタデータグループ 1：論理 Region / 列のマッピング（ts / k / v）
+
+書き込まれる行の概念表現：(__table_id=1571, __tsid, TAG..., timestamp, value)
+論理テーブルの読み取り：投影先を物理列に書き換え、__table_id = 1571 を追加</pre>
+    <ol>
+      <li><strong>列の共有：</strong>異なるメトリクスにある同名のラベルは、同じ物理列を使います。新しいラベルがあれば共有 Region に NULL 許容の物理列を追加し、論理テーブル固有の列マッピングも登録できます。各テーブルから見える列は引き続き独立しています。SQL のテーブル名を置き換えるわけでも、欠けているラベルをゼロで埋めるわけでもありません。</li>
+      <li><strong>ストレージキー：</strong><code>__table_id</code> はメトリクスの所属先を示します。<code>__tsid</code> は NULL でないラベルの名前と値から生成される時系列のハッシュで、時刻やサンプル値とは別です。物理キーのプレフィックスは <code>(__table_id, __tsid)</code> で、元のラベル情報も保持します。既定の sparse パスでは内部キーと実際のラベルをバイナリ形式の主キーにエンコードできます。この 2 列はエンジン内部の構造であり、<code>SHOW CREATE TABLE</code> に表示されることを前提にしてはいけません。</li>
+      <li><strong>読み書き時の変換：</strong>論理 Region ID から論理テーブル ID を取得し、書き込みリクエストをデータ Region へ送ります。スキャンでは列の投影を書き換え、利用者の指定条件を保持したまま論理テーブル ID の述語を追加します。物理テーブルを直接クエリしても、この論理テーブルのフィルターは自動では追加されません。分離はリクエストが対象とするテーブルの範囲と権限によるもので、物理リソースが分離されるわけではありません。</li>
+    </ol>
+    <p class="callout"><strong>デモでの実測：</strong>論理メトリクステーブルは <code>public</code> に 109、<code>ops</code> に 525、<code>rustfs</code> に 749 あり、各データベースに 1 つの物理メトリクステーブルがあります。計 1,383 の論理テーブルを 3 つの物理テーブルが支えています。<code>public</code> にある例の論理テーブルの DDL に表示されるのは 12 列、物理テーブルの DDL に表示されるのは 39 列です。これらの数字は共有の実態を示すもので、圧縮率、Region の総数、時系列数ではありません。カタログは書き込みに伴って変化するため、先の <a href="greptimedb-data-report.ja.html">データ点検レポート</a> は別の時点のスナップショットを記録しています。</p>
+    <div class="src">ソースコード：<a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/store-api/src/metric_engine_consts.rs#L19-L70">オプションと Region のグループ分け</a><a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/metric-engine/src/engine/create.rs#L521-L592">物理主キー</a><a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/metric-engine/src/row_modifier.rs#L181-L249">TSID の算出アルゴリズム</a><a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/metric-engine/src/engine/read.rs#L140-L240">読み取り計画の書き換え</a><a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/metric-engine/src/engine/alter.rs#L114-L216">列の追加とマッピングの更新</a><a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/metric-engine/src/metadata_region.rs#L633-L666">Region メタデータの書き込み</a></div>
+  </section>
+  <section id="mito"><div class="eyebrow">03 / STORAGE</div><h2>Mito：WAL とメモリから、読み取り範囲を絞れる列指向ファイルまで</h2>
+    <p>Region は読み書きと復旧を行うシャードの単位です。現在の Memtable、凍結済みの Memtable、読み取りに使用できる SST のバージョン、書き込みの進捗位置を管理します。Metric Engine のデータグループもメタデータグループも最終的に Mito が扱います。ログとトレースは Mito を直接使用します。</p>
+    <ol>
+      <li><strong>オンライン書き込み：</strong>Frontend はパーティション式に従って行をグループ化し、現在のリーダーを調べて Datanode に送ります。Mito のワーカーは変更操作（mutation）に行のシーケンス番号を割り当て、LogStore 経由で WAL に一括追記してから、Memtable とコミット済み位置を更新します。通常は 1 件ごとに S3 に書き込むわけではありません。WAL を同期するか、省略するかはプロバイダーと設定によって決まります。デモでは <code>raft_engine</code> と <code>sync_write=true</code> を設定し、専用のローカル WAL 用 PVC を使用します。</li>
+      <li><strong>フラッシュ結果の反映：</strong>現在の Memtable を凍結し、新しい書き込みを新しい Memtable に振り向けます。バックグラウンドで凍結済みデータを L0 の Parquet SST として書き出し、ファイルのメタ情報を生成したうえで、<code>RegionEdit</code> で追加ファイルと <code>flushed_entry_id</code> / <code>flushed_sequence</code> を反映します。Manifest の永続化後にメモリ上のバージョンを切り替え、古い WAL を回収可能としてマークします。WAL への追記は SST のアップロード完了を意味せず、回収可能になってもファイルがすぐ削除されるわけではありません。</li>
+      <li><strong>コンパクション：</strong>通常は時間範囲ごとに候補 SST を選び、イミュータブルな列指向ファイルを書き直します。同じ Manifest の更新で新ファイルを追加し、旧ファイルを除外します。これにより、読み取り時にマージが必要な重複範囲を持つファイルが減ります。実際の選択、重複排除・マージ、ファイル回収はモード、TTL、読み取りバージョンに左右されます。コンパクションでフラッシュや WAL の進捗位置が進むことはありません。</li>
+      <li><strong>復旧：</strong>Region を開くときは Manifest のチェックポイントとそれ以降のバージョン差分を読み、SST の集合と永続化済み位置を再構築します。通常の復旧では続けて <code>max(replay_checkpoint, flushed_entry_id) + 1</code> から WAL をリプレイします。行の sequence と WAL のエントリ ID はそれぞれ別の進捗を示し、Metasrv のルーティングバージョンとも異なります。</li>
+    </ol>
+    <div class="src">ソースコード：<a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/mito2/src/worker/handle_write.rs#L105-L149">WAL の後に Memtable へ書き込み</a><a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/mito2/src/flush.rs#L514-L545">フラッシュによる変更のコミット</a><a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/mito2/src/worker/handle_flush.rs#L442-L482">バージョンの反映と回収</a><a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/mito2/src/compaction/compactor.rs#L819-L845">コンパクションによる変更</a><a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/mito2/src/region/opener.rs#L925-L1007">復旧位置とリプレイ</a> · デモ：<a href="deploy/greptime/config/datanode.toml">WAL の設定</a></div>
+    <h3>ファイルの構造とスキャン対象の絞り込みは相互に補完する</h3>
+    <p>SST の Parquet 列指向レイアウトにより、スキャン時は必要なフィールドだけを投影できます。ソースコードにあるフラット形式を例にとると、利用者のデータに加えて、バイナリエンコードされた主キー、sequence、op type を格納します。これらの内部列を使い、読み取り時に複数バッチの書き込みを正しくマージし、削除を処理し、テーブルモードに応じて重複を排除します。インデックス付きの SST は、全文・Bloom・転置インデックスなどを別の Puffin ファイルに格納できます。Parquet の行グループ統計やインデックスを使い、条件に合わないことが分かるデータをスキップできます。読み取りでは未フラッシュの Memtable も考慮する必要があり、オブジェクトストレージのファイルだけを見ればよいわけではありません。</p>
+    <div class="src">ソースコード：<a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/mito2/src/sst/parquet/flat_format.rs#L1438-L1456">Parquet の内部列の例</a><a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/mito2/src/sst/location.rs#L47-L66">Parquet / Puffin の配置</a><a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/mito2/src/read/scan_region.rs#L510-L599">Memtable と候補 SST の組み立て</a><a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/mito2/src/sst/parquet/reader.rs#L878-L965">行グループのプルーニング</a></div>
+<pre aria-label="RustFS のオブジェクトパス構造の概略">greptime/data/greptime/public/
+├─ 1026/1026_0000000000/       # demo_traces の Region 0
+│  ├─ &lt;SST&gt;.parquet
+│  ├─ index/&lt;SST&gt;.puffin
+│  └─ manifest/&lt;20 桁のバージョン&gt;.json
+└─ 1418/1418_0000000000/       # メトリクスの共有物理テーブル
+   ├─ data/                  # データグループ、SST / index / manifest
+   └─ metadata/              # 論理 Region / 列のマッピンググループ、SST / manifest</pre>
+    <p class="rule">このツリーはデモの RustFS オブジェクト一覧をもとに簡略化したもので、ファイル ID は省略しています。元の一覧は検証用ワークスペースに保管し、ソースコードには同梱していません。一覧には <code>.checkpoint</code> と <code>_last_checkpoint</code> もありましたが、すべての Region に常にチェックポイントやインデックスがあるわけではありません。この一覧は PVC の実使用量も性能ベンチマークも示しません。過去の WAL 実験は同じ Datanode を元の PVC で復旧したもので、ディスクを失った場合の復旧を実証してはいません。</p>
+  </section>
+  <section id="meta"><div class="eyebrow">04 / CONTROL PLANE</div><h2>3 種類のメタデータを区別する：etcd、Metric メタデータ Region、Mito Manifest</h2>
+    <div class="scroll" tabindex="0" role="region" aria-label="3 種類のメタデータの役割"><table><thead><tr><th scope="col">格納先</th><th scope="col">分かること</th><th scope="col">担当しないこと</th></tr></thead><tbody>
+      <tr><th scope="row">etcd / Metasrv</th><td>この名前に対応する Table ID は何か。どのような列があるか。物理 Region はどのノードにあるか。</td><td>観測データの行は保存せず、SST や WAL の管理台帳でもありません。</td></tr>
+      <tr><th scope="row">Metric メタデータ Region</th><td>この共有物理 Region グループにどの論理 Region が属しているか。論理列はどのようにマッピングされるか。</td><td>ノード間のリーダー選出やルーティングは担わず、etcd のテーブル定義にも取って代わりません。</td></tr>
+      <tr><th scope="row">Mito Manifest</th><td>この Region の現在のバージョンにはどの SST があるか。WAL のどの位置までフラッシュ済みか。</td><td>全体のテーブル名カタログは保存せず、Region のリーダーも決定しません。</td></tr>
+    </tbody></table></div>
+    <h3>etcd の KV：名前から ID を引き、ID から定義とルートを引く</h3>
+    <p>このデモの <code>storeKeyPrefix=greptime-allinone-demo</code> は、Chroot KV バックエンドがバイト列としてキーの先頭に直接連結します。<strong>スラッシュは自動挿入されません。</strong>論理キーは複数の区切りからなる UTF-8 文字列で、数値 ID は 10 進表記です。下表に挙げた主な値は構造化された JSON ですが、etcd のすべての値が同じエンコーディングとは限りません。</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="etcd のキーと値の型"><table><thead><tr><th scope="col">論理キー（プロジェクトのプレフィックスを付ける前）</th><th scope="col">値の構造</th><th scope="col">用途</th></tr></thead><tbody>
+      <tr><th scope="row"><code>__table_name/{catalog}/{schema}/{table}</code></th><td><code>TableNameValue { table_id }</code></td><td>論理名から Table ID を特定します。データベースごとのプレフィックスで名前を列挙することもできます。</td></tr>
+      <tr><th scope="row"><code>__table_info/{table_id}</code></th><td><code>TableInfoValue { table_info, version }</code>。<code>table_info.meta</code> はスキーマ、エンジン、キー、オプションを含みます。</td><td>DDL、列の型、テーブルの動作を定義します。<code>version</code> は etcd の revision とは別です。</td></tr>
+      <tr><th scope="row"><code>__table_route/{table_id}</code></th><td><code>type</code> を持つ列挙型。<code>physical</code> は <code>region_routes</code> やバージョンなどを保持し、<code>logical</code> は <code>physical_table_id</code> のみを参照します。</td><td>Region のパーティションとリーダー／フォロワーを管理します。物理ルートが変わっても、それを参照する論理ルートを一つずつ書き換える必要はありません。</td></tr>
+      <tr><th scope="row"><code>__dn_table/{node_id}/{table_id}</code></th><td><code>DatanodeTableValue</code>：リーダー／フォロワーの RegionNumber の一覧と、フラットな <code>engine</code>、<code>region_storage_path</code>、Region / WAL オプションなど。</td><td>Datanode が起動時にノードのプレフィックスで担当 Region を列挙し、開くために使います。</td></tr>
+    </tbody></table></div>
+<pre aria-label="ローカルの etcd の値から主要フィールドを抜粋">greptime-allinone-demo__table_name/greptime/public/demo_checkout_requests_total
+    → {"table_id":1571}
+greptime-allinone-demo__table_route/1571
+    → {"type":"logical","physical_table_id":1418}
+greptime-allinone-demo__table_route/1418
+    → {"type":"physical","region_routes":[…]}       # 今回は 1 つ。リーダーはノード 2
+
+greptime-allinone-demo__table_name/greptime/public/demo_traces
+    → {"table_id":1026}
+greptime-allinone-demo__table_route/1026
+    → {"type":"physical","region_routes":[…]}       # 16 個。リーダーはノード 1 / 2 に各 8 個
+__dn_table/1/1026 / __dn_table/2/1026（この行ではデプロイのプレフィックスを省略）
+    → ノード 1 は偶数の RegionNumber、ノード 2 は奇数の RegionNumber を持つ。フォロワーの一覧はいずれも空</pre>
+    <p><code>RegionId = (table_id &lt;&lt; 32) | region_number</code>。下位 32 ビットのうち、上位 8 ビットが group、下位 24 ビットが sequence です。例えば Table ID 1026 と RegionNumber 12 を組み合わせると <code>4406636445708</code> になり、後述のクエリ計画にもこの値が現れます。SQL のシステムビューは元のメタデータを投影したものです。論理テーブルのクエリで Region ID が表示されても、etcd にそのテーブル専用の物理ルートが別にあるとは限りません。</p>
+    <p><strong>メタデータの更新方法：</strong>物理テーブルを作成する場合、テーブル名をロックして存在を確認し、名前のマッピング、テーブル定義、ルート、ノードインデックスなどの変更を一つのトランザクションにまとめます。テーブル定義と物理ルートを更新するとき、CAS は JSON の <code>version</code> だけでなく、読み取った旧値の生バイト列を比較します。ノードインデックスに対して別途 CAS を行う必要はありません。この KV トランザクションはコントロールプレーンのメタデータを保護するものであり、複数の Region にまたがるデータ書き込みのトランザクションとは別です。</p>
+    <div class="src">ソースコード：<a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/common/meta/src/kv_backend/chroot.rs#L155-L246">プレフィックスを付けるラッパー</a><a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/common/meta/src/key/table_info.rs#L83-L114">TableInfoValue</a><a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/common/meta/src/key/table_route.rs#L41-L113">ルートの列挙型</a><a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/common/meta/src/key/datanode_table.rs#L39-L143">ノードインデックス</a><a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/store-api/src/storage/descriptors.rs#L29-L94">RegionId のエンコード</a><a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/common/meta/src/key.rs#L828-L907">テーブル作成時の複合トランザクション</a><a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/common/meta/src/key/table_info.rs#L151-L192">旧値との比較</a><a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/mito2/src/manifest/action.rs#L132-L169">Manifest のフィールド</a></div>
+  </section>
+  <section id="query"><div class="eyebrow">05 / QUERY</div><h2>横断分析：実行フレームワークは共有し、データの業務上の意味は区別する</h2>
+    <p>このバージョンでは、SQL と PromQL は異なるクエリの入口です。PromQL では <code>PromPlanner</code> が DataFusion の論理計画を組み立てます。SQL は論理メトリクステーブルを直接スキャンすることも、CTE 内で <code>TQL EVAL</code> を使って PromQL の結果セットを得ることもできます。分散プランナーはプッシュダウンできる部分計画に対して <code>MergeScan</code> を生成し、パーティション条件で Region を選んで Datanode に部分計画を送ります。既定のハンドラーは Region のリーダーから読み取ります。すべての JOIN、集約、式が Datanode にプッシュダウンされるとは限りませんが、データを別のデータベースへエクスポートしなくても関連付けられます。</p>
+    <div class="src">ソースコード：<a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/query/src/planner.rs#L324-L359">PromQL の論理計画の入口</a><a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/query/src/dist_plan/planner.rs#L174-L235">MergeScan の構築とフォールバック</a><a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/query/src/dist_plan/planner.rs#L279-L376">パーティション述語によるプルーニング</a><a href="https://github.com/GreptimeTeam/greptimedb/blob/v1.3.2/src/client/src/region.rs#L75-L116">Substrait / Arrow Flight</a><a href="https://docs.greptime.cn/user-guide/query-data/cte">TQL CTE のドキュメント</a></div>
+    <h3>手順 A：傾向から詳細へ、3 つのキーで関連付ける</h3>
+    <p><a href="sql/02_three_signals.sql">このプロジェクトの 3 シグナルを関連付ける SQL</a> は TQL に依存しません。シナリオ、結果、インスタンスごとに累積カウンターの期間開始前の基準値を取得し、<code>LAG</code> で増分を計算します。値が減った場合はリセットとして扱い、基準値がない場合は最初のサンプルの増分を NULL とします。その後、メトリクスの差分、注文処理を統括するスパン、ゲートウェイの最終結果ログをそれぞれ集約し、<strong>UTC の 30 秒単位の時間枠 + サービス + シナリオ</strong> で JOIN します。メトリクスはエクスポート時刻、スパンとログはイベント時刻に基づいて時間枠へ割り振ります。キー集合の和集合を使って一部のシグナルが欠ける組み合わせも残し、3 種類の元の行を直接 JOIN した場合に生じる、行数の掛け算による膨張を避けます。</p>
+    <h3>手順 B：リクエストとスパンを厳密に照合する</h3>
+    <p><a href="sql/03_bucket_traces.sql">時間枠からトレース ID を探し</a>、<a href="sql/01_trace_logs.sql">厳密に照合する SQL</a> で、まず <code>trace_id</code> と終了時刻を含まない半開区間で候補を絞り、<code>trace_id + span_id</code> で業務ログを左外部結合します。トレース ID だけでは、同じリクエスト内でも関係のないログが各スパンに結び付きます。正常なリクエストの例では、UTC 10:40–10:45 の時間範囲で 10 件のスパンが返り、<code>checkout.completed</code> と <code>payment.attempt.completed</code> の 2 件のイベントが一致します。業務ログのないスパンも表示されます。</p>
+    <p class="callout"><strong>再検証できるプルーニング：</strong>同じ時間範囲でも、時刻だけで絞ると計画にはトレースの Region が 16 個並びます。例の <code>trace_id</code> を追加すると、<code>MergeScanExec</code> に表示されるのは Region <code>(1026, 12)</code> だけです。これはパーティションプルーニングの証拠ですが、インデックスが使われたことや、レイテンシーが 16 分の 1 になったことを示すものではありません。Region 内では別途、SST、行グループ、インデックスによる絞り込みと、最終的な述語の評価が行われます。</p>
+    <p class="rule">今回、SQL の CTE 内で <code>TQL EVAL</code> がメトリクスの行を返すことも確認しました。これは任意で使える混合クエリ機能であり、既存のデモで 3 シグナルを扱う SQL の実装には使っていません。時間枠をそろえても、個々のメトリクスサンプルが特定のリクエストと 1 対 1 で対応するわけではなく、因果関係の証拠にもなりません。シグナルを関連付けるキーはアプリケーション、Collector、正規化ルールで用意するもので、データベースが文脈を自動で補うことはありません。</p>
+  </section>
+  <section id="tradeoffs"><div class="eyebrow">06 / DESIGN TRADE-OFFS</div><h2>効率化の仕組みと、確認が必要な最適化の効果</h2>
+    <div class="scroll" tabindex="0" role="region" aria-label="効率化の仕組みと検証の限界"><table><thead><tr><th scope="col">仕組み</th><th scope="col">削減できるもの</th><th scope="col">代償と検証方法</th></tr></thead><tbody>
+      <tr><th scope="row">メトリクスのデータ領域と列の共有</th><td>多数の小規模なメトリクステーブルが個別に管理する物理 Region、Memtable、ファイルを減らします。同名のラベルは同じ列に格納できます。</td><td>論理カタログのエントリは残り、ラベルのカーディナリティーが引き続き時系列数を決めます。共有パーティションは複数のメトリクスの読み書きを担います。列の増加、アクティブな時系列、書き込みが集中する Region を監視します。</td></tr>
+      <tr><th scope="row">WAL のバッチ書き込み + フラッシュ / コンパクション</th><td>細かな書き込みをバッチにまとめ、イミュータブルな列指向オブジェクトにすることで、イベントごとにリモートへ直接書き込む負荷を抑えます。</td><td>メモリへの負荷、バックグラウンドでのマージ、オブジェクトアクセスのコストがかかります。WAL のレイテンシー、フラッシュとコンパクションのリソース使用量や処理待ちを計測し、オブジェクト数をスループットとみなさないようにします。</td></tr>
+      <tr><th scope="row">パーティション、投影、インデックス</th><td>パーティションはリモートのアクセス先を、投影は読み取る列を、時間条件やインデックスは候補のファイルや行グループを減らします。</td><td>トレース ID でのパーティショニングは ID を指定した検索に適していますが、時刻のみの検索や全体を俯瞰するクエリでは複数の Region をスキャンすることがあります。インデックスは書き込み、格納、マージのコストを増やします。まず <code>EXPLAIN</code> を確認し、次にスキャンしたバイト数やレイテンシーの実測値などで評価します。</td></tr>
+      <tr><th scope="row">共通の SQL による横断分析</th><td>複数のバックエンド間での手作業による整合、データのコピー、重複したモデリングを減らします。</td><td>広い時間範囲、多数の JOIN、高カーディナリティーのクエリは書き込みとリソースを取り合います。先に列、時刻、サービスを絞ってから集約や照合を行い、保持ポリシーとクエリ予算はシグナルごとに分けます。</td></tr>
+    </tbody></table></div>
+    <p class="callout warn"><strong>このデモの限界：</strong>2 つの Datanode は同一ホスト上にシャードを分散する構成であり、2 レプリカではありません。Metasrv と etcd はそれぞれ単一レプリカです。Region の自動フェイルオーバーは無効で、WAL はローカルボリュームにあります。外部からの監視プローブ、具体的な TTL、容量、障害復旧の保証は別途評価が必要です。本稿では負荷ベンチマークやコストの比較実験を行っておらず、本番環境のスループットや RPO/RTO は推定していません。</p>
+  </section>
+  <section id="repro"><div class="eyebrow">07 / REPRODUCE</div><h2>現在のデモで再検証する手順</h2>
+    <p>リポジトリのルートで <code>python3 -B scripts/port-forward-consoles.py</code> を実行し、ローカルのポート転送を開始します（デモの概要は <a href="README.ja.md">README</a> を参照）。スクリプトが出力する GreptimeDB Dashboard の実際のポートを使い、<code>public</code> を選びます。別のローカルインスタンスへの誤接続を避けるため、まずバージョンが <code>1.3.2</code> であることを確認します。etcdkeeper はこのデモの etcd にのみ接続します。このページにある完全なキー名を選んで JSON を開けます。閲覧するだけなので書き込み権限は不要です。</p>
+    <details open><summary>SQL：バージョン、論理テーブルのマッピング、トレースのルーティング</summary><pre><code>SELECT version();
+SHOW CREATE TABLE demo_checkout_requests_total;
+SHOW CREATE TABLE greptime_physical_table;
+SELECT peer_id, is_leader, COUNT(*) AS regions
+FROM information_schema.region_peers
+WHERE table_schema = 'public' AND table_name = 'demo_traces'
+GROUP BY peer_id, is_leader ORDER BY peer_id;</code></pre></details>
+    <details><summary>SQL：Region のプルーニングの比較と 2 キーでの関連付け</summary><pre><code>EXPLAIN SELECT timestamp, service_name, span_id FROM demo_traces
+WHERE timestamp &gt;= CAST(1797158400 AS TIMESTAMPSECOND)
+  AND timestamp &lt; CAST(1797158700 AS TIMESTAMPSECOND);
+
+EXPLAIN SELECT timestamp, service_name, span_id FROM demo_traces
+WHERE timestamp &gt;= CAST(1797158400 AS TIMESTAMPSECOND)
+  AND timestamp &lt; CAST(1797158700 AS TIMESTAMPSECOND)
+  AND trace_id = 'cffb5abd9c2a4fb59ea2492f7ec69284';
+
+SELECT s.timestamp, s.service_name, s.span_name, l.body AS event
+FROM demo_traces s LEFT JOIN demo_logs l
+  ON s.trace_id = l.trace_id AND s.span_id = l.span_id
+  AND l.trace_id = 'cffb5abd9c2a4fb59ea2492f7ec69284'
+  AND l.timestamp &gt;= CAST(1797158400 AS TIMESTAMPSECOND)
+  AND l.timestamp &lt; CAST(1797158700 AS TIMESTAMPSECOND)
+WHERE s.trace_id = 'cffb5abd9c2a4fb59ea2492f7ec69284'
+  AND s.timestamp &gt;= CAST(1797158400 AS TIMESTAMPSECOND)
+  AND s.timestamp &lt; CAST(1797158700 AS TIMESTAMPSECOND)
+ORDER BY s.timestamp, s.span_id;</code></pre></details>
+    <details><summary>SQL：CTE 内の TQL（独立した例）</summary><pre><code>WITH req AS (
+  TQL EVAL (1797158400, 1797158700, '30s')
+  sum by (scenario)(rate(demo_checkout_requests_total{service="gateway-service"}[5m]))
+  AS req_per_sec
+)
+SELECT * FROM req LIMIT 3;</code></pre></details>
+    <p class="rule">例のトレース ID は、このデモの過去のトラフィックから取得したものです。新規デプロイでは、注文レスポンスの <code>X-Trace-Id</code> と、それに対応する UTC の時間範囲に置き換えてください。テーブル ID、Region の配置、カタログ内の件数はいずれも再構築で変わる可能性があります。データの集計結果は <a href="greptimedb-data-report.ja.html">前回のデータ点検レポート</a>、ソースコードの参照先は <a href="https://github.com/GreptimeTeam/greptimedb/tree/v1.3.2">GreptimeDB v1.3.2 の固定タグ</a> と <a href="https://docs.greptime.com/release-notes/release-1-3-2">リリースノート</a> を参照してください。今回の検証では、デプロイ構成の変更、業務データの書き込み、強制フラッシュはいずれも行っていません。</p>
+  </section>
+  </main></div>
+  <footer>GreptimeDB All-in-One Demo · アーキテクチャと仕組みの分析 · 単一ファイル HTML</footer>
+</div>
+</body>
+</html>

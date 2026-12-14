@@ -14,7 +14,7 @@
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
       },
-      "description": "命中率 = 命中查找 / 全部查找。低且填充/失效高 → 工作集不适合缓存。",
+      "description": "Hit ratio = cache hits / all lookups. A low ratio with frequent fills or invalidations suggests the working set is a poor fit for caching.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -82,7 +82,7 @@
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
       },
-      "description": "当前缓存条目数(工作集规模)。",
+      "description": "Current number of cache entries (working set size).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -142,7 +142,7 @@
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
       },
-      "description": "近似占用字节;贴近容量上限即将逐出。",
+      "description": "Approximate cache usage in bytes. Entries may soon be evicted as usage approaches capacity.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -202,7 +202,7 @@
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
       },
-      "description": "在途填充数;应 ≤ 填充信号量上限 min(cpu*per_cpu, max)。",
+      "description": "Number of in-flight fills. It should not exceed the fill semaphore limit: min(cpu*per_cpu, max).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -266,7 +266,7 @@
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
       },
-      "description": "内存闸门拒绝填充速率;持续 >0 = Pod 内存吃紧、闸门在保护。",
+      "description": "Rate of fills rejected by the memory guard. A sustained nonzero rate means the Pod is under memory pressure and the guard is protecting it.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -334,7 +334,7 @@
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
       },
-      "description": "命中率随时间。目标：读密集小对象节点应显著 >0。",
+      "description": "Hit ratio over time. On nodes that mostly read small objects, the ratio should be well above zero.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -424,7 +424,7 @@
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
       },
-      "description": "查找结果速率(hit / miss ...)。",
+      "description": "Lookup rate by result (hit, miss, and others).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -517,7 +517,7 @@
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
       },
-      "description": "每 GET 规划决策(cacheable / skip_*)。cacheable 占比反映可缓存流量比例。",
+      "description": "Cache planning decision for each GET (cacheable or skip_*). The cacheable share shows how much traffic is eligible for caching.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -610,7 +610,7 @@
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
       },
-      "description": "填充结果(inserted / joined_inflight / skipped_by_mode / skipped_size_mismatch ...)。",
+      "description": "Fill outcomes (inserted, joined_inflight, skipped_by_mode, skipped_size_mismatch, and others).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -703,7 +703,7 @@
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
       },
-      "description": "填充耗时分位数(仅真实填充样本)。",
+      "description": "Fill duration quantiles based only on samples from actual fills.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -811,7 +811,7 @@
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
       },
-      "description": "命中返回吞吐 vs 填充写入吞吐。hit 远高于 fill = 缓存在有效摊销。",
+      "description": "Compares bytes served on cache hits with bytes written by fills. Much higher hit throughput means cache reuse is amortizing fill costs.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -910,7 +910,7 @@
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
       },
-      "description": "条目数随时间。",
+      "description": "Cache entry count over time.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1000,7 +1000,7 @@
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
       },
-      "description": "加权占用字节。对照配置的 max_bytes 观察是否逼近容量而抖动逐出。",
+      "description": "Weighted cache usage in bytes. Compare it with the configured max_bytes to see whether approaching capacity causes eviction churn.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1090,7 +1090,7 @@
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
       },
-      "description": "在途填充;稳定贴顶 = 填充并发是瓶颈,可调 FILL_CONCURRENCY_*。",
+      "description": "In-flight fills. If the count stays at the limit, fill concurrency is the bottleneck; tune FILL_CONCURRENCY_*.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1180,7 +1180,7 @@
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
       },
-      "description": "内存闸门拒绝填充速率。持续增长 → 降 MAX_MEMORY_PERCENT 或扩内存。",
+      "description": "Rate of fills rejected by the memory guard. If the rate keeps rising, lower MAX_MEMORY_PERCENT or add memory.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1270,7 +1270,7 @@
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
       },
-      "description": "失效速率(put/copy/multipart/delete/prefix/bucket/lifecycle...;outcome=removed|noop)。写密集时偏高属正常。",
+      "description": "Invalidation rate by reason (put, copy, multipart, delete, prefix, bucket, lifecycle, and others) and outcome (removed or noop). Higher rates are normal during write-heavy workloads.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1363,7 +1363,7 @@
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
       },
-      "description": "按对象尺寸档(le_4k..gt_4m)的查找分布;gt_4m 多且命中低说明大对象不适合缓存。",
+      "description": "Lookup distribution by object size class (le_4k through gt_4m). Many gt_4m lookups with few hits suggest large objects are a poor fit for caching.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1456,7 +1456,7 @@
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
       },
-      "description": "可缓存流量占比(通过 fail-closed 白名单的 GET)。偏低 = 多为 range/加密/大对象/迁移读。",
+      "description": "Share of GET requests that pass the fail-closed allowlist and are eligible for caching. A low share suggests traffic consists mostly of range reads, encrypted objects, large objects, or migration reads.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1546,7 +1546,7 @@
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
       },
-      "description": "按尺寸档的填充写入吞吐。",
+      "description": "Cache fill write throughput by object size class.",
       "fieldConfig": {
         "defaults": {
           "color": {

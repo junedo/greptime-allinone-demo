@@ -22,28 +22,28 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DemoScenarioException.class)
     public ResponseEntity<ErrorResponse> handleScenario(DemoScenarioException ex) {
-        log.warn("受控场景异常, code={}, message={}", ex.getCode(), ex.getMessage());
+        log.warn("Demo scenario failed, code={}, message={}", ex.getCode(), ex.getMessage());
         return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
                 .body(build(ex.getCode(), ex.getMessage(), "demo-scenario"));
     }
 
     @ExceptionHandler({MethodArgumentNotValidException.class, ConstraintViolationException.class, IllegalArgumentException.class})
     public ResponseEntity<ErrorResponse> handleBadRequest(Exception ex) {
-        log.warn("请求参数校验失败, message={}", ex.getMessage());
+        log.warn("Request validation failed, message={}", ex.getMessage());
         return ResponseEntity.badRequest()
                 .body(build("bad_request", ex.getMessage(), "validation"));
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ErrorResponse> handleNotFound(NoResourceFoundException ex) {
-        log.warn("请求资源不存在, message={}", ex.getMessage());
+        log.warn("Requested resource not found, message={}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(build("not_found", ex.getMessage(), "resource"));
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleUnexpected(Exception ex) {
-        log.error("未预期异常", ex);
+        log.error("Unexpected exception", ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(build("internal_error", ex.getMessage(), "unexpected"));
     }
