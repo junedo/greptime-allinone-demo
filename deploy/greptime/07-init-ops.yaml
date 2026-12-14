@@ -1,0 +1,70 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: greptime-init-ops
+  namespace: greptime-allinone-demo
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 120
+  ttlSecondsAfterFinished: 600
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: init-ops
+          image: docker.io/library/python:3.13.18-alpine3.23
+          imagePullPolicy: IfNotPresent
+          command: [python3, -B, -c]
+          args:
+            - |
+              import base64
+              import json
+              import os
+              import sys
+              import urllib.parse
+              import urllib.request
+
+              class NoRedirect(urllib.request.HTTPRedirectHandler):
+                  def redirect_request(self, *args, **kwargs):
+                      return None
+
+              try:
+                  user, password = os.environ['GREPTIME_USERNAME'], os.environ['GREPTIME_PASSWORD']
+                  if not user or not password:
+                      raise ValueError
+                  auth = base64.b64encode(f'{user}:{password}'.encode()).decode()
+                  url = 'http://greptime-frontend:4000/v1/sql?db=public'
+                  opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+                  for database in ('ops', 'rustfs'):
+                      body = urllib.parse.urlencode({'sql': f'CREATE DATABASE IF NOT EXISTS {database}'}).encode()
+                      request = urllib.request.Request(url, data=body, headers={'Authorization': f'Basic {auth}'})
+                      with opener.open(request, timeout=15) as response:
+                          result = json.load(response)
+                      output = result['output']
+                      if result.get('code', 0) != 0 or len(output) != 1 or type(output[0]['affectedrows']) is not int:
+                          raise ValueError
+              except (ValueError, OSError, KeyError, TypeError, AttributeError):
+                  sys.exit('GreptimeDB database initialization failed; check frontend auth and DDL privileges.')
+              print('GreptimeDB ops and rustfs databases are ready.')
+          env:
+            - name: GREPTIME_USERNAME
+              valueFrom:
+                secretKeyRef: {name: greptime-client, key: username}
+            - name: GREPTIME_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: greptime-client, key: password}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests: {cpu: 20m, memory: 24Mi}
+            limits: {memory: 80Mi}

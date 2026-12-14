@@ -1,0 +1,5 @@
+# The chart/Operator supplies S3 storage and its Secret; never put credentials here.
+[wal]
+provider = "raft_engine"
+dir = "/wal"
+sync_write = true

@@ -1,0 +1,5 @@
+enable_region_failover = false
+allow_region_failover_on_local_wal = false
+
+[wal]
+provider = "raft_engine"

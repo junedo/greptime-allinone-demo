@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GreptimeDB 数据盘点与分析报告 · 2026-12-13</title>
+<style>
+:root{color-scheme:light;--blue:#0052d9;--deep:#102b53;--text:#172b48;--muted:#485d77;--line:#d9e5f5;--paper:#fff;--bg:#f3f7fd;--light:#eaf2ff;--green:#006548;--orange:#985005;--shadow:0 14px 36px #153b7610}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.7 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}a{color:var(--blue);text-underline-offset:3px}a:focus-visible,summary:focus-visible,.table:focus-visible{outline:3px solid #2270e8;outline-offset:3px}code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}code{font-size:.9em;overflow-wrap:anywhere}.wrap{max-width:1216px;padding:0 32px;margin:auto}.skip{position:absolute;left:1rem;top:-10rem;background:#fff;padding:.5rem;z-index:10}.skip:focus{top:1rem}.hero{background:linear-gradient(117deg,#082552 0%,#0547a6 60%,#0063e6 100%);color:white;padding:54px 0 76px}.eyebrow{font-size:13px;font-weight:780;letter-spacing:.14em;text-transform:uppercase;color:#cfe3ff}.hero h1{font-size:clamp(32px,5.4vw,62px);line-height:1.12;letter-spacing:-.04em;margin:14px 0 16px}.hero p{max-width:730px;margin:0;color:#e5efff;font-size:17px}.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}.pill{display:inline-flex;border:1px solid #ffffff50;border-radius:99px;padding:4px 11px;font-size:13px;color:#eef5ff}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:-36px}.kpi,.card,section{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}.kpi{padding:15px 17px}.kpi span,.kpi small{display:block;color:var(--muted)}.kpi strong{display:block;color:var(--blue);font-size:clamp(24px,3vw,38px);line-height:1.3;font-variant-numeric:tabular-nums;letter-spacing:-.04em}.layout{display:grid;grid-template-columns:178px minmax(0,1fr);gap:22px;margin:24px 0 55px}.toc{align-self:start;position:sticky;top:18px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--paper)}.toc strong{display:block;padding:8px 10px}.toc a{display:block;text-decoration:none;color:var(--muted);padding:6px 10px;border-radius:8px}.toc a:hover{background:var(--light);color:var(--blue)}main{min-width:0}section{padding:23px 25px;margin:0 0 16px;scroll-margin-top:16px}section:last-child{margin-bottom:0}section h2{color:var(--deep);font-size:clamp(22px,3vw,30px);line-height:1.3;margin:4px 0 11px;letter-spacing:-.025em}h3{font-size:17px;color:var(--deep);margin:21px 0 8px}p{margin:7px 0 11px}.tag{font-size:12px;letter-spacing:.1em;font-weight:790;color:var(--blue)}.muted,figcaption,.note{color:var(--muted)}.note,figcaption{font-size:13px}.callout{margin:14px 0 4px;border-left:4px solid var(--blue);background:var(--light);padding:10px 13px;border-radius:0 9px 9px 0}.caution{border-left-color:#c87511;background:#fff5e5}.grid2,.flow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card{box-shadow:none;padding:13px 15px}.card h3{margin:0 0 4px}.card p{margin:0}.flow{margin:0;padding:0;list-style:none}.flow li{border:1px solid var(--line);background:#f7faff;padding:12px;border-radius:10px;overflow-wrap:anywhere}.flow b{color:var(--blue)}figure{margin:14px 0}figcaption{margin-top:8px}.table{overflow-x:auto;margin:10px 0 5px;border:1px solid var(--line);border-radius:10px}table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums}caption{padding:8px 12px;text-align:left;color:var(--muted);font-size:13px;background:#f8fbff}th,td{padding:8px 11px;border-bottom:1px solid #e6eef8;vertical-align:top}thead th{background:#eaf2ff;color:#183760;font-size:13px;white-space:nowrap}tbody tr:last-child>*{border-bottom:0}tbody tr:nth-child(even){background:#f8fbff}td.num,th.num{text-align:right;white-space:nowrap}.timeline{display:grid;gap:8px;padding:10px 0}.lane{display:grid;grid-template-columns:64px minmax(0,1fr) 113px;gap:10px;align-items:center;font-size:13px;font-variant-numeric:tabular-nums}.lane strong{text-align:right}.track{height:13px;background:#edf3fb;border-radius:10px;overflow:hidden}.bar{height:100%;width:var(--w);min-width:2px;background:#1464e9;border-radius:10px}.bar.hot{background:#03469e}.good{color:var(--green);font-weight:700}.warn{color:var(--orange);font-weight:700}ul,ol{padding-left:1.32rem;margin:7px 0 11px}li+li{margin-top:5px}details{border:1px solid var(--line);border-radius:10px;margin:10px 0;padding:8px 11px;background:#f9fbff}summary{cursor:pointer;color:var(--blue);font-weight:700}pre{font-size:12px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;color:#e5efff;background:#112b50;border-radius:9px;padding:13px;margin:9px 0 2px}footer{padding:0 0 25px;color:var(--muted);font-size:13px}.method{overflow-wrap:anywhere}
+@media(max-width:860px){.layout{grid-template-columns:1fr}.toc{position:static;display:flex;flex-wrap:wrap;align-items:center}.toc a{padding:5px 8px}.wrap{padding:0 20px}}
+@media(max-width:560px){.wrap{padding:0 12px}.hero{padding:32px 0 65px}.hero p{font-size:15px}.kpis{grid-template-columns:repeat(2,1fr);gap:8px}.kpi{padding:10px 12px}.layout{gap:13px;margin-top:15px}section{padding:16px 12px}.grid2,.flow{grid-template-columns:1fr}th,td{padding:7px 8px}.lane{grid-template-columns:52px minmax(0,1fr) 100px;gap:6px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{body,.hero{background:white;color:#172b48}.hero{padding:12px 0}.hero p,.eyebrow,.pill{color:#172b48}.pill{border-color:#aaa}.kpis{margin-top:8px}.kpi,.card,section{box-shadow:none}.wrap{max-width:none;padding:0}.toc,.skip{display:none}.layout{display:block;margin:12px 0}section{padding:10px;margin:0 0 10px}h2,h3,caption{break-after:avoid}tr,.card,.callout{break-inside:avoid}.table{overflow:visible}pre{background:#eef3fa;color:#172b48}}
+</style>
+</head>
+<body>
+<a class="skip" href="#overview">跳到主要内容</a>
+<header class="hero"><div class="wrap">
+  <div class="eyebrow">DATA AUDIT / 01 · 数据快照</div>
+  <h1>GreptimeDB 数据盘点与分析</h1>
+  <p>这套 Demo 存了什么、采集是否连续、业务终态能否与链路逐笔对账，以及哪些数字不能当作订单量或磁盘占用。</p>
+  <div class="pills"><span class="pill">GreptimeDB v1.3.2 社区集群</span><span class="pill">Rancher Desktop · 单节点</span><span class="pill">截点 2026-12-13 18:46:30（UTC+8）</span><span class="pill">只读采集 · 非实时页面</span></div>
+</div></header>
+<div class="wrap">
+  <div class="kpis" aria-label="关键数字">
+    <div class="kpi"><span>应用数据域</span><strong>3</strong><small>1,362 张基础表，含物理表</small></div>
+    <div class="kpi"><span>订单终态</span><strong>11,064</strong><small>137 条失败 · 1.24%</small></div>
+    <div class="kpi"><span>Trace Span</span><strong>124,252</strong><small>24,332 个去重 Trace ID</small></div>
+    <div class="kpi"><span>组件日志</span><strong>90,901</strong><small>3 应用 + etcd + RustFS</small></div>
+  </div>
+  <div class="layout">
+  <nav class="toc" aria-label="报告目录"><strong>阅读导航</strong><a href="#overview">01 核心结论</a><a href="#catalog">02 数据版图</a><a href="#orders">03 订单与指标</a><a href="#trace">04 Trace 与关联</a><a href="#logs">05 组件日志</a><a href="#ops">06 运维与存储</a><a href="#next">07 缺口与建议</a><a href="#methods">08 口径与复查</a></nav>
+  <main>
+  <section id="overview"><div class="tag">01 / SUMMARY</div><h2>核心结论</h2>
+    <div class="grid2">
+      <article class="card"><h3>订单可以逐笔对账</h3><p>11,064 条网关终态事件与 11,064 个网关编排 Trace 一一对应。22,214 条结构化业务事件全部能匹配到具体 Span。</p></article>
+      <article class="card"><h3>延迟尾部主要来自注入场景</h3><p>正常订单 P95 为 4.74 ms，支付失败 P95 为 923.31 ms；慢库存只有 7 笔，延迟约 1.2 秒，不宜外推。</p></article>
+      <article class="card"><h3>容器日志和业务事件分开</h3><p>五个组件均有数据。应用容器日志保留 Pod 元数据，RustFS 走原生 OTLP，etcd 已验证的是现存启动日志，不是持续产生新日志。</p></article>
+      <article class="card"><h3>运维扫描正常，保留仍需决策</h3><p>截点时 <code>ops</code> 七个抓取目标均为 1；RustFS 新旧实例序列可区分。三库的建库 DDL 未显示显式 TTL。</p></article>
+    </div>
+    <p class="callout">这是一套<strong>可观测数据</strong>，不是订单账本：订单量优先看网关终态事件；性能看 Span，趋势看计数器差分；Pod 探针、支付重试、日志与指标采样都不能直接换算成订单数。</p>
+  </section>
+  <section id="catalog"><div class="tag">02 / CATALOG</div><h2>数据版图：三个库，四类采集路径</h2>
+    <figure><ol class="flow">
+      <li><b>业务遥测</b><br>Gateway / Inventory / Payment → 主 OTel Collector → <code>public</code>（应用指标、业务事件、Trace）</li>
+      <li><b>组件日志</b><br>三应用 + etcd 标准输出 → 独立采集器；RustFS OTLP → 专用 Collector → <code>public.demo_component_logs</code></li>
+      <li><b>基础设施指标</b><br>GreptimeDB / etcd / Collector / 业务 Pod → Prometheus 抓取 → <code>ops</code></li>
+      <li><b>RustFS 指标</b><br>RustFS OTLP → 专用 Collector → Prometheus 与记录规则 → <code>rustfs</code></li>
+    </ol><figcaption>数据流示意。RustFS 自身作为对象存储，也承载 GreptimeDB 已刷盘的对象；这与 RustFS 的观测指标库不是同一个概念。</figcaption></figure>
+    <div class="table" tabindex="0" role="region" aria-label="数据库目录表"><table><caption>目录元数据 · Engine 分类（不按表名猜用途）</caption><thead><tr><th scope="col">库</th><th class="num" scope="col">基础表</th><th class="num" scope="col">逻辑指标表</th><th class="num" scope="col">共享指标物理表</th><th class="num" scope="col">Mito 表</th><th scope="col">覆盖</th></tr></thead><tbody>
+      <tr><th scope="row"><code>public</code></th><td class="num">116</td><td class="num">109</td><td class="num">1</td><td class="num">6</td><td>业务、HTTP、JVM、组件日志、Trace、WAL 探针</td></tr>
+      <tr><th scope="row"><code>ops</code></th><td class="num">526</td><td class="num">525</td><td class="num">1</td><td class="num">0</td><td>名称前缀分组：GreptimeDB 253（含物理表）、etcd 126、Collector 37、业务 Pod 11；另有 Go、process 等</td></tr>
+      <tr><th scope="row"><code>rustfs</code></th><td class="num">720</td><td class="num">719</td><td class="num">1</td><td class="num">0</td><td>RustFS 前缀 713（含 13 张冒号命名记录规则指标表），另有抓取及目标信息</td></tr>
+      <tr><th scope="row">合计</th><td class="num">1,362</td><td class="num">1,353</td><td class="num">3</td><td class="num">6</td><td>逻辑指标表不是独立 Region，也不等于时间序列数量</td></tr>
+    </tbody></table></div>
+    <p class="note">上表为 18:46:30 附近的首次目录采样。18:49:29 复查时，<code>rustfs</code> 已由 720 张增至 750 张基础表，另两库计数未变；说明目录会随写入新增，附录目录 SQL 返回的是查询当时的对象，不受业务事件截点限制。</p>
+    <p class="note">另外可见系统库 <code>information_schema</code>（42 个系统表入口）和内部库 <code>greptime_private</code>（1 张基础表、2 个系统表入口）；未纳入应用数据量。六张 Mito 表包括三个核心信号表、两个 Trace 辅助索引表和一张 WAL 回放测试表。辅助表无时间过滤分别查到 3 个服务、19 条操作索引记录；其时间值为 2100-01-01 00:00 UTC，是辅助表的固定时间值，不参与业务时间窗。</p>
+  </section>
+  <section id="orders"><div class="tag">03 / CHECKOUT</div><h2>订单：10,927 成功，137 失败</h2>
+    <p>从 <code>demo_logs</code> 提取网关的 <code>checkout.completed</code> 和 <code>checkout.failed</code>，11,064 条记录对应 11,064 个不同 Trace ID，没有观察到重复终态。已入库的失败均归于库存失败或支付失败注入场景，<strong>1.24% 是 Demo 的观测失败比例，不是生产故障率</strong>。</p>
+    <div class="table" tabindex="0" role="region" aria-label="订单场景分布与延迟"><table><caption>业务终态与对应网关 <code>checkout orchestration</code> Span · 延迟单位 ms</caption><thead><tr><th scope="col">场景</th><th class="num" scope="col">订单</th><th class="num" scope="col">失败</th><th class="num" scope="col">P50</th><th class="num" scope="col">P95</th><th class="num" scope="col">最大</th></tr></thead><tbody>
+      <tr><th scope="row"><code>normal</code></th><td class="num">10,913</td><td class="num">0</td><td class="num">2.76</td><td class="num">4.74</td><td class="num">198.07</td></tr>
+      <tr><th scope="row"><code>payment_fail</code></th><td class="num">72</td><td class="num">72</td><td class="num">910.70</td><td class="num">923.31</td><td class="num">932.54</td></tr>
+      <tr><th scope="row"><code>inventory_fail</code></th><td class="num">65</td><td class="num">65</td><td class="num">1.64</td><td class="num">2.81</td><td class="num">8.57</td></tr>
+      <tr><th scope="row"><code>payment_retry</code></th><td class="num">7</td><td class="num">0</td><td class="num">316.18</td><td class="num">320.55</td><td class="num">320.55</td></tr>
+      <tr><th scope="row"><code>slow_inventory</code></th><td class="num">7</td><td class="num">0</td><td class="num">1,211.06</td><td class="num">1,216.09</td><td class="num">1,216.09</td></tr>
+      <tr><th scope="row">整体</th><td class="num">11,064</td><td class="num">137</td><td class="num">2.77</td><td class="num">4.89</td><td class="num">1,216.09</td></tr>
+    </tbody></table></div>
+    <p class="note">整体平均 9.80 ms，P99 约 46.14 ms。分位使用 <code>APPROX_PERCENTILE_CONT</code>；这是网关编排 Span 的耗时，不是客户端端到端延迟。未观测到出现在表外的场景终态，不代表实现不支持。</p>
+    <figure aria-labelledby="volume-caption"><div class="timeline" aria-label="五个非空半小时桶的订单数和失败数">
+      <div class="lane"><span>12:30</span><div class="track" aria-hidden="true"><div class="bar" style="--w:.4%"></div></div><strong>24 / 6</strong></div>
+      <div class="lane"><span>16:30</span><div class="track" aria-hidden="true"><div class="bar" style="--w:79%"></div></div><strong>4,795 / 0</strong></div>
+      <div class="lane"><span>17:30</span><div class="track" aria-hidden="true"><div class="bar" style="--w:.21%"></div></div><strong>13 / 1</strong></div>
+      <div class="lane"><span>18:00</span><div class="track" aria-hidden="true"><div class="bar hot" style="--w:100%"></div></div><strong>6,072 / 128</strong></div>
+      <div class="lane"><span>18:30</span><div class="track" aria-hidden="true"><div class="bar" style="--w:2.64%"></div></div><strong>160 / 2</strong></div>
+    </div><figcaption id="volume-caption">只列有终态的 30 分钟桶（UTC+8，标签为桶起点）；右侧为订单 / 失败。18:00 起的两个相邻桶共 6,232 笔、130 笔失败，不等同于某次脚本运行清单。最后一桶只统计至截点。</figcaption></figure>
+    <h3>为什么不能把累计值直接当订单量？</h3>
+    <p>网关计数器共有 <strong>2,009 个样本</strong>。按场景、结果与实例逐序列差分，得到 <strong>11,054 次已知增量</strong>，有 9 个首样本无前值。首样本累计值合计 10，与已知增量相加在本快照中恰好等于 11,064；这只说明本次差额可由首值解释，不是今后可把未知基线一律当零。截点 PromQL 即时值汇总为 11,040，也不是全历史流量。</p>
+    <p class="note">同一时间窗内，库存请求、支付请求指标表分别有 5,991 和 7,337 个样本；库存余量表有 102,310 个样本，截点即时向量有 389 条序列。样本数、已知差分、支付尝试与网关终态是四种不同单位。按 30 秒对齐三信号时，指标按导出时间入桶，日志和 Span 按事件时间入桶。</p>
+  </section>
+  <section id="trace"><div class="tag">04 / CORRELATION</div><h2>Trace：24,332 条链路中，11,064 条是订单编排</h2>
+    <div class="table" tabindex="0" role="region" aria-label="各服务 Span 分布"><table><thead><tr><th scope="col">服务</th><th class="num" scope="col">Span 行数</th><th class="num" scope="col">服务内去重 Trace ID</th><th class="num" scope="col">标记 ERROR 的 Span</th></tr></thead><tbody>
+      <tr><th scope="row"><code>gateway-service</code></th><td class="num">70,997</td><td class="num">15,505</td><td class="num">648</td></tr>
+      <tr><th scope="row"><code>inventory-service</code></th><td class="num">26,542</td><td class="num">15,478</td><td class="num">65</td></tr>
+      <tr><th scope="row"><code>payment-service</code></th><td class="num">26,713</td><td class="num">15,412</td><td class="num">223</td></tr>
+      <tr><th scope="row">全表</th><td class="num">124,252</td><td class="num">24,332</td><td class="num">936</td></tr>
+    </tbody></table></div>
+    <ul>
+      <li><strong>链路参与：</strong>11,064 条订单编排 Trace 中，10,999 条可见三个服务，65 条可见两个服务；后者数量与库存失败场景一致。服务内去重数不能相加。</li>
+      <li><strong>业务事件精确关联：</strong>按 <code>trace_id + span_id</code> 双键去重后，网关 11,064 / 11,064、支付 11,150 / 11,150 匹配。库存没有独立 OTLP 业务事件设计，但有 Span 和容器日志。</li>
+      <li><strong>支付重试不能按订单计：</strong>支付成功事件 10,927 条；支付失败尝试 223 条，落在 79 个不同 Trace 中。支付失败尝试不等于终态失败；Span 的 <code>STATUS_CODE_ERROR</code> 占 0.75%，也是 Span 口径。</li>
+      <li><strong>容器日志关联：</strong>三应用共有 90,756 条容器日志，90,641 条有形态有效的双 ID，90,640 条精确匹配（99.9989%）。未匹配的 1 条网关记录出现在 17:38:40，截点前 Trace 表中连该 Trace ID 也未查到；现有证据不足以判断具体丢失原因。</li>
+    </ul>
+    <p class="note">选中某个请求后，可用 Trace ID 展开链路，再用双键匹配日志；仅按 Trace ID JOIN 会把同一请求里其他 Span 的日志串到一起。</p>
+  </section>
+  <section id="logs"><div class="tag">05 / LOGS</div><h2>日志：22,214 条业务事件，90,901 条组件日志</h2>
+    <p><code>demo_logs</code> 用于分析业务事件；<code>demo_component_logs</code> 保存结构化容器日志与 RustFS 原生运行日志。两表为追加模式，正文有全文索引，Trace ID 有跳数索引；组件表以 <code>log_source</code> 区分采集来源。</p>
+    <div class="table" tabindex="0" role="region" aria-label="五组件日志统计"><table><caption>时间均为 2026-12-13 UTC+8；级别大小写归一后汇总</caption><thead><tr><th scope="col">组件 / 来源</th><th class="num" scope="col">总行数</th><th class="num" scope="col">INFO</th><th class="num" scope="col">WARN</th><th class="num" scope="col">ERROR</th><th class="num" scope="col">未设级别</th><th scope="col">最早 → 最新</th></tr></thead><tbody>
+      <tr><th scope="row">Gateway / <code>container</code></th><td class="num">37,163</td><td class="num">36,781</td><td class="num">329</td><td class="num">1</td><td class="num">52</td><td>13:33:07 → 18:46:26</td></tr>
+      <tr><th scope="row">Inventory / <code>container</code></th><td class="num">26,632</td><td class="num">26,491</td><td class="num">131</td><td class="num">0</td><td class="num">10</td><td>12:39:14 → 18:46:27</td></tr>
+      <tr><th scope="row">Payment / <code>container</code></th><td class="num">26,961</td><td class="num">26,504</td><td class="num">447</td><td class="num">0</td><td class="num">10</td><td>12:39:14 → 18:46:27</td></tr>
+      <tr><th scope="row">etcd / <code>container</code></th><td class="num">63</td><td class="num">52</td><td class="num">11</td><td class="num">0</td><td class="num">0</td><td>12:17:33 → 12:17:34</td></tr>
+      <tr><th scope="row">RustFS / <code>otlp</code></th><td class="num">82</td><td class="num">79</td><td class="num">3</td><td class="num">0</td><td class="num">0</td><td>18:43:12 → 18:46:12</td></tr>
+    </tbody></table></div>
+    <p class="note">四类容器日志都含 Pod 名；RustFS 当前原生记录不含这个 Kubernetes Resource 字段，且不强行补造 Trace ID。截点前一小时内 Gateway、Inventory、Payment、RustFS 分别新增到该事件时间窗的 19,616、13,250、13,509、82 条；etcd 为 0。历史回采只覆盖节点仍留存的文件，不能把最早日志时间当成服务启动时间或完整保留边界。</p>
+  </section>
+  <section id="ops"><div class="tag">06 / INFRASTRUCTURE</div><h2>运维信号与存储容量</h2>
+    <div class="grid2">
+      <article class="card"><h3>GreptimeDB / etcd</h3><p>1 Frontend、1 Meta、2 Datanode，均为 v1.3.2；部署在同一 Kubernetes 节点。<code>ops</code> 7 个抓取目标均为 1；etcd 可见 Leader、待处理提案 0，后端在用约 23.16 MiB。两 Datanode 最近 5 分钟 WAL 追加批次速率约 1.00、1.59 次/秒，不代表用户订单 TPS。</p></article>
+      <article class="card"><h3>RustFS</h3><p>采集目标 <code>up=1</code>。原始 readiness 同时返回当前和旧实例（样本分别约 18 秒、200 秒老），核对 Kubernetes 只有 1 个 Running RustFS Pod。通过新鲜度记录规则，当前容量视图为 92.86 GiB 可用总量、43.59 GiB 空闲、49.26 GiB 已用（约 53.05%），缺失盘和陈旧盘均为 0。</p></article>
+      <article class="card"><h3>业务 Pod / JVM</h3><p>三个业务 Pod 都就绪，当前容器重启数均为 0。Gateway / Inventory / Payment 工作集约 339.42 / 320.62 / 330.45 MiB，JVM heap 已用约 24.96 / 30.64 / 30.03 MiB。两类内存指标不是同一口径。</p></article>
+      <article class="card"><h3>Trace 和指标布局</h3><p>Trace 表按 <code>trace_id</code> 切成 16 个 Region，物理快照分片约 7,240–8,357 行。三个库各有 1 张共享指标物理表。单节点多 Datanode 与多节点高可用是两回事。</p></article>
+    </div>
+    <div class="table" tabindex="0" role="region" aria-label="主要表 Region 统计"><table><caption><code>region_statistics</code> 动态估算，采样晚于数据截点；仅列主要表</caption><thead><tr><th scope="col">物理对象</th><th class="num" scope="col">Region</th><th class="num" scope="col">估算行数</th><th class="num" scope="col"><code>disk_size</code> MiB</th></tr></thead><tbody>
+      <tr><th scope="row"><code>ops.greptime_physical_table</code></th><td class="num">1</td><td class="num">9,565,920</td><td class="num">32.52</td></tr>
+      <tr><th scope="row"><code>public.greptime_physical_table</code></th><td class="num">1</td><td class="num">1,665,757</td><td class="num">3.59</td></tr>
+      <tr><th scope="row"><code>rustfs.greptime_physical_table</code></th><td class="num">1</td><td class="num">1,478,556</td><td class="num">5.63</td></tr>
+      <tr><th scope="row"><code>public.demo_component_logs</code></th><td class="num">1</td><td class="num">90,914</td><td class="num">48.16</td></tr>
+      <tr><th scope="row"><code>public.demo_traces</code></th><td class="num">16</td><td class="num">124,261</td><td class="num">11.10</td></tr>
+      <tr><th scope="row"><code>public.demo_logs</code></th><td class="num">1</td><td class="num">22,214</td><td class="num">0.78</td></tr>
+    </tbody></table></div>
+    <p class="note">三个库全部 24 个用户 Region 的 <code>disk_size</code> 合计约 101.90 MiB；三个指标物理表约 1,271 万行，只计一次，不再把逻辑表叠加。区域统计并不等于 S3 对象总量、PVC 实际占用、WAL 大小或压缩比。RustFS 容量来自 RustFS 自身指标，也不能当作 GreptimeDB 数据体量或 PVC 配额。</p>
+    <p>持久化路径：已刷盘的 SST 与 manifest 使用 RustFS S3；每个 Datanode 使用独立本地 WAL PVC；元数据由专用 etcd 保存。本次只读报告不证明对象存储单独恢复、跨节点接管或故障下的 RPO/RTO。</p>
+  </section>
+  <section id="next"><div class="tag">07 / NEXT ACTIONS</div><h2>最值得补的三件事</h2>
+    <ol>
+      <li><strong>先设保留策略和容量告警。</strong>三个库的建库 DDL 及检查过的主要表未显示显式 TTL。优先按用途评估组件日志、Trace、运维指标的不同保留窗口，确认生效默认值再配置。组件日志是本次最大的单张物理对象（按 Region <code>disk_size</code> 估算），建议观察一段正常负载后的增长，而非用这次集中回采外推。</li>
+      <li><strong>把采集新鲜度纳入告警。</strong>RustFS 以当前实例和样本年龄筛选，保留 <code>rustfs:storage_snapshot:fresh</code> 的新鲜度门槛；不要跨旧实例相加容量。对 etcd 用 <code>up</code> 和 leader 指标判活，不按最后一条启动日志判活。可为采集器额外跟踪拒收、发送队列与数据库写入延迟。</li>
+      <li><strong>把对账做成可重复的验收。</strong>定期记录终态 / checkout Span 双向缺失、日志双键匹配率和计数器基线缺口。告警与回归按 <code>scenario</code> 分组，避免把注入故障当真实事故；若需做根因统计，再为 OTLP 业务终态补稳定的错误码字段。</li>
+    </ol>
+    <p class="callout caution">当前报告没有穷举每条时间序列、扫描每个指标逻辑表、导出原始日志正文或执行压测。当前健康、全历史无漏采和故障恢复能力是三个不同的结论。</p>
+  </section>
+  <section id="methods" class="method"><div class="tag">08 / REPRODUCE</div><h2>分析口径与复查查询</h2>
+    <ul><li><strong>环境：</strong><code>rancher-desktop</code> / <code>greptime-allinone-demo</code>，通过回环入口的 SQL 和 Prometheus HTTP API 只读采集；报告不包含凭据、订单 ID、Trace ID 样本或原始日志正文。</li>
+    <li><strong>时间：</strong>2026-12-13 18:46:30（UTC+8）= 10:46:30 UTC，Unix 秒 <code>1797158790</code>。核心统计使用事件时间 <code>&lt; 截点</code>，起点为各表可读最早记录；PromQL 在该秒求值；目录、Region 和 Kubernetes 为查询当时的动态状态，不是全库事务一致性快照。</li>
+    <li><strong>数据覆盖：</strong>组件日志 12:17:33–18:46:27，Trace 12:39:17–18:46:27，业务事件 12:39:29–18:41:27。<code>rustfs.up</code> 代表性样本自约 16:50:39，<code>ops.demo_business_pod_ready</code> 自约 17:39:02；不同来源的最早时间不可互换。时刻显示截到秒；MiB / GiB 使用二进制单位。</li></ul>
+    <details open><summary>SQL · 目录、组件日志、订单终态</summary><pre><code>SELECT table_schema, engine, COUNT(*) AS tables
+FROM information_schema.tables
+WHERE table_schema IN ('public', 'ops', 'rustfs')
+  AND table_type = 'BASE TABLE'
+GROUP BY table_schema, engine
+ORDER BY table_schema, engine;
+
+SELECT service_name, log_source, COUNT(*) AS records,
+       MIN(timestamp) AS oldest, MAX(timestamp) AS latest
+FROM public.demo_component_logs
+WHERE timestamp &lt; CAST(1797158790 AS TIMESTAMPSECOND)
+GROUP BY service_name, log_source ORDER BY service_name;
+
+SELECT json_get_string(log_attributes, '$.scenario') AS scenario,
+       body, COUNT(*) AS events, COUNT(DISTINCT trace_id) AS traces
+FROM public.demo_logs
+WHERE service_name = 'gateway-service'
+  AND body IN ('checkout.completed', 'checkout.failed')
+  AND LENGTH(trace_id) = 32 AND LENGTH(span_id) = 16
+  AND trace_id &lt;&gt; '00000000000000000000000000000000'
+  AND span_id &lt;&gt; '0000000000000000'
+  AND timestamp &lt; CAST(1797158790 AS TIMESTAMPSECOND)
+GROUP BY scenario, body ORDER BY scenario, body;</code></pre></details>
+    <details><summary>SQL · 日志精确匹配与 Region 估算</summary><pre><code>WITH spans AS (
+  SELECT DISTINCT trace_id, span_id FROM public.demo_traces
+  WHERE timestamp &lt; CAST(1797158790 AS TIMESTAMPSECOND)
+)
+SELECT l.service_name, COUNT(*) AS eligible_logs, COUNT(s.trace_id) AS matched
+FROM public.demo_component_logs l LEFT JOIN spans s
+ON l.trace_id = s.trace_id AND l.span_id = s.span_id
+WHERE l.timestamp &lt; CAST(1797158790 AS TIMESTAMPSECOND)
+  AND LENGTH(l.trace_id) = 32 AND LENGTH(l.span_id) = 16
+  AND l.trace_id &lt;&gt; '00000000000000000000000000000000'
+  AND l.span_id &lt;&gt; '0000000000000000'
+GROUP BY l.service_name ORDER BY l.service_name;
+
+SELECT t.table_schema, t.table_name, COUNT(*) AS regions,
+       SUM(r.region_rows) AS estimated_rows, SUM(r.disk_size) AS disk_bytes
+FROM information_schema.region_statistics r
+JOIN information_schema.tables t ON r.table_id = t.table_id
+WHERE t.table_schema IN ('public', 'ops', 'rustfs')
+GROUP BY t.table_schema, t.table_name ORDER BY t.table_schema, t.table_name;</code></pre></details>
+    <details><summary>PromQL · 运行健康、序列年龄与容量</summary><pre><code>ops    | up
+ops    | etcd_server_has_leader
+ops    | max by (service) (demo_business_pod_ready)
+rustfs | time() - timestamp(rustfs_runtime_readiness_ready)
+rustfs | rustfs:storage:current{source_metric="rustfs_cluster_capacity_free_bytes"}
+public | sum by (scenario,result) (increase(demo_checkout_requests_total{service="gateway-service"}[30m]))</code></pre><p class="note">竖线左侧是选择的数据库，不属于 PromQL 表达式。<code>increase</code> 可外推、可返回小数，不作为本报告订单数的来源。</p></details>
+    <p class="note">项目证据：<code>sql/01_trace_logs.sql</code>（双键关联）、<code>sql/02_three_signals.sql</code>（时间桶 / 差分）、<code>deploy/base/20-collector.yaml</code>（信号路由）、<code>deploy/base/rustfs-rules/rustfs-storage.yml</code>（容量新鲜度规则）、<code>deploy/greptime/values.yaml</code>（持久化）。参考：<a href="https://docs.greptime.com/zh/reference/sql/information-schema/region-statistics">GreptimeDB Region 统计说明</a>（选读，报告本身离线可用）。</p>
+  </section>
+  </main></div>
+  <footer>GreptimeDB Demo 数据报告 · 2026-12-13 · 单文件 HTML · 不依赖外部样式、字体或脚本</footer>
+</div>
+</body>
+</html>

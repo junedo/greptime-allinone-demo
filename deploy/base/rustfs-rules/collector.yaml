@@ -1,0 +1,53 @@
+extensions:
+  basicauth/greptime:
+    client_auth:
+      username: ${env:GREPTIME_USERNAME}
+      password: ${env:GREPTIME_PASSWORD}
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 192
+    spike_limit_mib: 48
+  transform/metrics:
+    error_mode: ignore
+    metric_statements:
+      - context: datapoint
+        statements:
+          - delete_key(attributes, "process_pid") where IsMatch(metric.name, "^rustfs_system_process_")
+  resource/logs:
+    attributes:
+      - {key: service.name, value: rustfs, action: upsert}
+      - {key: log_source, value: otlp, action: upsert}
+  batch:
+    timeout: 1s
+    send_batch_size: 1024
+exporters:
+  otlphttp/logs:
+    endpoint: http://greptime-frontend:4000/v1/otlp
+    auth: {authenticator: basicauth/greptime}
+    headers:
+      x-greptime-db-name: public
+      x-greptime-log-table-name: demo_component_logs
+      x-greptime-log-extract-keys: log_source
+  prometheus:
+    endpoint: 127.0.0.1:8889
+    send_timestamps: true
+    metric_expiration: 5m
+    resource_to_telemetry_conversion:
+      enabled: true
+service:
+  extensions: [basicauth/greptime]
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, transform/metrics, batch]
+      exporters: [prometheus]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, resource/logs, batch]
+      exporters: [otlphttp/logs]

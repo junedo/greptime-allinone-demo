@@ -1,0 +1,23 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: greptime-allinone-demo
+resources:
+  - 00-namespace.yaml
+  - 05-rustfs.yaml
+  - 06-etcd.yaml
+  - 07-etcdkeeper.yaml
+  - 20-collector.yaml
+  - 25-rustfs-monitoring.yaml
+  - 26-business-pods.yaml
+  - 30-apps.yaml
+  - 40-grafana.yaml
+configMapGenerator:
+  - name: business-pod-exporter-code
+    files:
+      - business_pod_exporter.py
+  - name: rustfs-telemetry-config
+    files:
+      - rustfs-rules/collector.yaml
+      - rustfs-rules/prometheus.yml
+      - rustfs-rules/rustfs-storage.yml
+      - rustfs-rules/rustfs-dashboard.yml
