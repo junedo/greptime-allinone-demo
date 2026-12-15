@@ -39,5 +39,5 @@ GreptimeDB クラスターは Frontend 1 台、Metasrv 1 台、Datanode 2 台で
 
 ## 参考資料
 
-- [GreptimeDB のアーキテクチャと仕組み](greptimedb-architecture-analysis.ja.html)：テーブルモデル、ストレージ構成、シグナルの横断分析。
-- [GreptimeDB データ棚卸し・分析レポート](greptimedb-data-report.ja.html)：実測データのスナップショット、集計方法、結果を再確認するクエリ。
+- [GreptimeDB のアーキテクチャと仕組み](greptimedb-architecture-analysis.ja.md)：テーブルモデル、ストレージ構成、シグナルの横断分析。
+- [GreptimeDB データ棚卸し・分析レポート](greptimedb-data-report.ja.md)：実測データのスナップショット、集計方法、結果を再確認するクエリ。

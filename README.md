@@ -39,5 +39,5 @@ To reproduce the checks: [End-to-end verification script](scripts/verify-e2e.sh)
 
 ## Reference Documents
 
-- [GreptimeDB Architecture and Internals](greptimedb-architecture-analysis.en.html): Table models, storage architecture, and cross-signal analysis.
-- [GreptimeDB Data Audit and Analysis Report](greptimedb-data-report.en.html): The measured data snapshot, how the numbers were calculated, and queries to reproduce the findings.
+- [GreptimeDB Architecture and Internals](greptimedb-architecture-analysis.en.md): Table models, storage architecture, and cross-signal analysis.
+- [GreptimeDB Data Audit and Analysis Report](greptimedb-data-report.en.md): The measured data snapshot, how the numbers were calculated, and queries to reproduce the findings.

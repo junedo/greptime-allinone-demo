@@ -39,5 +39,5 @@ GreptimeDB 集群由 1 个 Frontend、1 个 Metasrv 和 2 个 Datanode 组成。
 
 ## 参考文档
 
-- [GreptimeDB 技术架构与原理](greptimedb-architecture-analysis.html)：表模型、存储架构与跨信号分析。
-- [GreptimeDB 数据盘点与分析报告](greptimedb-data-report.html)：实测数据快照、统计口径与复查查询。
+- [GreptimeDB 技术架构与原理](greptimedb-architecture-analysis.md)：表模型、存储架构与跨信号分析。
+- [GreptimeDB 数据盘点与分析报告](greptimedb-data-report.md)：实测数据快照、统计口径与复查查询。
